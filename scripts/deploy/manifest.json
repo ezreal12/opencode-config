@@ -1,0 +1,451 @@
+{
+  "schema": 1,
+  "updated": "2026-12-19",
+  "description": "Single registry of every feature that requires installation. scripts/deploy-all.ps1 reads this file only. A feature that is not listed here is not deployed, so every new installer MUST add an entry with concrete `provides` paths.",
+  "conventions": {
+    "pathTokens": "`~` expands to the user home. `%NAME%` expands from the environment. `*` and `?` are glob wildcards; a glob passes when it matches at least one entry.",
+    "tiers": "assets (repo file sync, no network) -> skills (third-party skill bundles) -> tools (external binaries/clones) -> service (background process or scheduled task).",
+    "ownership": "Each destination has exactly one owner. mirror-* entries own the OpenCode global asset trees; runner entries own what lives outside those trees.",
+    "excludedOnPurpose": [
+      ".opencode/plugins/exp-toolgate.js (C23 tool-gate experiment probe)",
+      ".opencode/agents/exp-toolgate-probe.md (probe agent)",
+      ".opencode/plugins/.test/** (plugin smoke/e2e tests)"
+    ]
+  },
+  "features": [
+    {
+      "id": "global-config",
+      "tier": "assets",
+      "kind": "runner",
+      "purpose": "opencode.jsonc + AGENTS.md + verifier/parallel/verifier-engine assets -> ~/.config/opencode (UTF-8 BOM, backup rotation, plugin-export gate).",
+      "runner": {
+        "ps1": "scripts/sync-global-config.ps1",
+        "sh": "scripts/sync-global-config.sh",
+        "ps1Args": [],
+        "timeoutSec": 600
+      },
+      "requires": { "bins": ["node"], "env": [] },
+      "provides": [
+        { "path": "~/.config/opencode/opencode.jsonc", "kind": "file" },
+        { "path": "~/.config/opencode/AGENTS.md", "kind": "file" },
+        { "path": "~/.config/opencode/.opencode/instructions/*.md", "kind": "glob" },
+        { "path": "~/.config/opencode/plugins/parallel-sisyphus.js", "kind": "file" },
+        { "path": "~/.config/opencode/plugins/verifier-engine.js", "kind": "file" },
+        { "path": "~/.config/opencode/plugins/verifier-loop-controller.js", "kind": "file" },
+        { "path": "~/.config/opencode/plugins/bash-timeout-guard.js", "kind": "file" },
+        { "path": "~/.config/opencode/plugins/fable-method-guard.js", "kind": "file" },
+        { "path": "~/.config/opencode/agents/Verifier-Team-Lead.md", "kind": "file" },
+        { "path": "~/.config/opencode/agents/Verifier-Team-Member.md", "kind": "file" },
+        { "path": "~/.config/opencode/skills/verifier-team-loop/SKILL.md", "kind": "file" },
+        { "path": "~/.config/opencode/skills/verifier-progress/SKILL.md", "kind": "file" }
+      ],
+      "sideEffects": ["global plugins auto-load in every project on this PC"],
+      "notes": "Canonical deployer for the verifier suite. install-verifier-team-loop.ps1 deploys 0 payload files by default (all targets are repo-owned)."
+    },
+    {
+      "id": "omo-user",
+      "tier": "assets",
+      "kind": "runner",
+      "purpose": "~/.omo/omo.jsonc <- project .omo/omo.jsonc (closest-wins override; blocks opencode/gpt-5-nano fallback).",
+      "runner": {
+        "ps1": "scripts/sync-omo-user.ps1",
+        "sh": "scripts/sync-omo-user.sh",
+        "ps1Args": [],
+        "timeoutSec": 300
+      },
+      "requires": { "bins": [], "env": [] },
+      "provides": [{ "path": "~/.omo/omo.jsonc", "kind": "file" }],
+      "sideEffects": [],
+      "notes": "Byte compare + backup rotation. Verification inside the script uses bunx and may touch the network when the bunx cache is cold."
+    },
+    {
+      "id": "mirror-skills",
+      "tier": "assets",
+      "kind": "mirror",
+      "purpose": "All project skills (.opencode/skills/**) -> ~/.config/opencode/skills/** so every skill, not only the verifier ones, is present globally.",
+      "mirror": {
+        "source": ".opencode/skills",
+        "dest": "~/.config/opencode/skills",
+        "exclude": ["**/node_modules/**", "**/.out/**", "**/__pycache__/**"]
+      },
+      "sideEffects": [],
+      "notes": "This entry is why fable-*, spec-writer, detail-explainer, compound-engineering-loop and the rest are no longer omitted."
+    },
+    {
+      "id": "mirror-agents",
+      "tier": "assets",
+      "kind": "mirror",
+      "purpose": "Project agent profiles -> ~/.config/opencode/agents/**.",
+      "mirror": {
+        "source": ".opencode/agents",
+        "dest": "~/.config/opencode/agents",
+        "exclude": ["exp-toolgate-probe.md"]
+      },
+      "sideEffects": []
+    },
+    {
+      "id": "mirror-commands",
+      "tier": "assets",
+      "kind": "mirror",
+      "purpose": "Project slash commands -> ~/.config/opencode/commands/**.",
+      "mirror": {
+        "source": ".opencode/commands",
+        "dest": "~/.config/opencode/commands",
+        "exclude": []
+      },
+      "sideEffects": []
+    },
+    {
+      "id": "mirror-plugins",
+      "tier": "assets",
+      "kind": "mirror",
+      "purpose": "Auto-scanned plugins (guards, parallel-sisyphus, verifier-engine, experience-system) -> ~/.config/opencode/plugins/**.",
+      "mirror": {
+        "source": ".opencode/plugins",
+        "dest": "~/.config/opencode/plugins",
+        "exclude": [
+          ".test/**",
+          "exp-toolgate.js",
+          "outlines-tools.js",
+          "instructor-tools.js",
+          "guardrails-validator.js",
+          "sycophancy-defense.js"
+        ]
+      },
+      "sideEffects": ["global plugins auto-load in every project on this PC"],
+      "notes": "The four Behavior Constraints plugins are registered by relative path (.opencode/plugins/<name>.js), so they are owned by mirror-plugins-registered instead. Loading them twice would double-run their hooks."
+    },
+    {
+      "id": "mirror-plugins-registered",
+      "tier": "assets",
+      "kind": "mirror",
+      "purpose": "Behavior Constraints plugins -> ~/.config/opencode/.opencode/plugins/** (the exact relative path opencode.jsonc registers).",
+      "mirror": {
+        "source": ".opencode/plugins",
+        "dest": "~/.config/opencode/.opencode/plugins",
+        "include": ["outlines-tools.js", "instructor-tools.js", "guardrails-validator.js", "sycophancy-defense.js"]
+      },
+      "sideEffects": [],
+      "notes": "These four were stale for weeks because sync-global-config.ps1 never copied them and no verifier looked at this directory."
+    },
+    {
+      "id": "mirror-instructions",
+      "tier": "assets",
+      "kind": "mirror",
+      "purpose": "Instruction files -> ~/.config/opencode/.opencode/instructions/**.",
+      "mirror": {
+        "source": ".opencode/instructions",
+        "dest": "~/.config/opencode/.opencode/instructions",
+        "exclude": []
+      },
+      "sideEffects": []
+    },
+    {
+      "id": "mirror-templates",
+      "tier": "assets",
+      "kind": "mirror",
+      "purpose": "Reference templates -> ~/.config/opencode/.opencode/templates/**.",
+      "mirror": {
+        "source": ".opencode/templates",
+        "dest": "~/.config/opencode/.opencode/templates",
+        "exclude": []
+      },
+      "sideEffects": []
+    },
+    {
+      "id": "superpowers",
+      "tier": "skills",
+      "kind": "runner",
+      "purpose": "obra/superpowers v7.0.0 package + 15 skill junctions.",
+      "runner": {
+        "ps1": "scripts/install-superpowers.ps1",
+        "sh": "scripts/install-superpowers.sh",
+        "ps1Args": [],
+        "timeoutSec": 900
+      },
+      "requires": { "bins": ["git", "node", "npm"], "env": [] },
+      "provides": [
+        { "path": "~/.config/opencode/node_modules/superpowers/package.json", "kind": "file" },
+        { "path": "~/.config/opencode/node_modules/superpowers/skills", "kind": "dir" }
+      ],
+      "sideEffects": ["User env SUPERPOWERS_DISABLE_TELEMETRY=1"]
+    },
+    {
+      "id": "pm-skills",
+      "tier": "skills",
+      "kind": "runner",
+      "purpose": "pm-skills v2.33.0: 68 flat skills + 6 agents + 11 commands.",
+      "runner": {
+        "ps1": "scripts/install-pm-skills.ps1",
+        "sh": "scripts/install-pm-skills.sh",
+        "ps1Args": [],
+        "timeoutSec": 900
+      },
+      "requires": { "bins": ["git"], "env": [] },
+      "provides": [
+        { "path": "~/.config/opencode/skills/pm-skills/skills/deliver-prd/SKILL.md", "shPath": "~/.config/opencode/skills/deliver-prd/SKILL.md", "kind": "file" },
+        { "path": "~/.config/opencode/agents/pm-skills", "kind": "dir" },
+        { "path": "~/.config/opencode/commands/pm-skills", "kind": "dir" }
+      ],
+      "sideEffects": ["rewrites tools: frontmatter in copied agent files"]
+    },
+    {
+      "id": "mattpocock-skills",
+      "tier": "skills",
+      "kind": "runner",
+      "purpose": "mattpocock/skills v1.3.1 engineering + productivity skills.",
+      "runner": {
+        "ps1": "scripts/install-mattpocock-skills.ps1",
+        "sh": "scripts/install-mattpocock-skills.sh",
+        "ps1Args": [],
+        "timeoutSec": 900
+      },
+      "requires": { "bins": ["git"], "env": [] },
+      "provides": [{ "path": "~/.config/opencode/skills/mattpocock-skills/.version", "kind": "file" }],
+      "sideEffects": []
+    },
+    {
+      "id": "verifier-team-loop",
+      "tier": "skills",
+      "kind": "runner",
+      "purpose": "Pin the private verifier-team-loop baseline (clone + marker + manifest). Payload files are owned by global-config.",
+      "runner": {
+        "ps1": "scripts/install-verifier-team-loop.ps1",
+        "sh": "scripts/install-verifier-team-loop.sh",
+        "ps1Args": [],
+        "timeoutSec": 600
+      },
+      "requires": { "bins": ["git"], "env": [] },
+      "provides": [
+        { "path": "~/.verifier-team-loop/.version", "kind": "file" },
+        { "path": "~/.config/opencode/.verifier-team-loop-install.json", "kind": "file" }
+      ],
+      "sideEffects": ["requires private repo access (gh auth login)"],
+      "notes": "Deploys 0 agent/skill files unless -IncludeRepoOwned is passed. That is intentional; global-config + mirror-agents + mirror-skills own those paths."
+    },
+    {
+      "id": "opencode-fork",
+      "tier": "tools",
+      "kind": "runner",
+      "purpose": "Private MiniMax thinking-effort fork build installed as `opencode` (falls back to an existing install).",
+      "runner": {
+        "ps1": "scripts/install-opencode.ps1",
+        "sh": "scripts/install-opencode.sh",
+        "ps1Args": [],
+        "timeoutSec": 3600
+      },
+      "requires": { "bins": ["git", "node", "npm"], "env": [] },
+      "provides": [{ "path": "~/.opencode/bin/opencode.exe", "shPath": "~/.opencode/bin/opencode", "kind": "file" }],
+      "sideEffects": ["User PATH prepend", "User OPENCODE_DISABLE_AUTOUPDATE=1", "User OPENCODE_DISABLE_CHANNEL_DB=1", "removes global npm opencode-ai"],
+      "notes": "Always re-clones and rebuilds when private access is available. The header comment about skipping a matching version is not implemented."
+    },
+    {
+      "id": "omo",
+      "tier": "tools",
+      "kind": "runner",
+      "purpose": "oh-my-openagent 5.1.10 (npm global) + hang/background env + doctor verification.",
+      "runner": {
+        "ps1": "scripts/install-omo.ps1",
+        "sh": "scripts/install-omo.sh",
+        "ps1Args": [],
+        "timeoutSec": 1800
+      },
+      "requires": { "bins": ["bun", "opencode"], "env": ["MINIMAX_API_KEY"] },
+      "verifyCommand": {
+        "ps1": "npm ls -g oh-my-openagent --depth=0",
+        "sh": "npm ls -g oh-my-openagent --depth=0",
+        "expectExit": 0
+      },
+      "provides": [],
+      "sideEffects": [
+        "User OPENCODE_EXPERIMENTAL_BASH_DEFAULT_TIMEOUT_MS=7200000",
+        "User OPENCODE_EXPERIMENTAL_BACKGROUND_SUBAGENTS=true",
+        "may winget install tmux"
+      ],
+      "notes": "The skip probe reads ~/.config/opencode/node_modules/oh-my-openagent but the install command is npm -g, so the probe path may never match. Verification uses npm ls -g instead."
+    },
+    {
+      "id": "mnm",
+      "tier": "tools",
+      "kind": "runner",
+      "purpose": "make-no-mistakes clone + 5 skill junctions + ~/.claude/settings.json hooks + per-repo git hook.",
+      "runner": {
+        "ps1": "scripts/install-mnm.ps1",
+        "sh": "scripts/install-mnm.sh",
+        "ps1Args": [],
+        "timeoutSec": 900
+      },
+      "requires": { "bins": ["git", "python"], "env": [] },
+      "provides": [
+        { "path": "~/.make-no-mistakes/skills", "kind": "dir" },
+        { "path": "~/.claude/settings.json", "kind": "file" }
+      ],
+      "sideEffects": ["User PYTHONUTF8=1", "User PATH prepend ~/bin", "modifies ~/.claude/settings.json (affects Claude Code)", "git config core.hooksPath .githooks in the current repo"]
+    },
+    {
+      "id": "frankbria",
+      "tier": "tools",
+      "kind": "runner",
+      "purpose": "frankbria ralph clone + claude->opencode patch + shim + ~/.ralphrc.",
+      "runner": {
+        "ps1": "scripts/install-frankbria.ps1",
+        "sh": "scripts/install-frankbria.sh",
+        "ps1Args": [],
+        "timeoutSec": 900
+      },
+      "requires": { "bins": ["git", "bash", "jq", "opencode"], "env": ["MINIMAX_API_KEY"] },
+      "provides": [
+        { "path": "~/.frankbria-ralph/ralph_loop.sh", "kind": "file" },
+        { "path": "~/Scripts/opencode-shim.sh", "kind": "file" },
+        { "path": "~/.ralphrc", "kind": "file" }
+      ],
+      "sideEffects": ["may append C:\\Program Files\\Git\\bin to User PATH"]
+    },
+    {
+      "id": "graphify",
+      "tier": "tools",
+      "kind": "runner",
+      "purpose": "graphifyy[mcp] uv tool (pinned) + GRAPHIFY_BACKEND=none.",
+      "runner": {
+        "ps1": "scripts/install-graphify.ps1",
+        "sh": "scripts/install-graphify.sh",
+        "ps1Args": [],
+        "timeoutSec": 900
+      },
+      "requires": { "bins": ["uv"], "env": [] },
+      "provides": [{ "path": "~/.local/bin/graphify*", "kind": "glob" }],
+      "sideEffects": ["User GRAPHIFY_BACKEND=none"]
+    },
+    {
+      "id": "ripgrep",
+      "tier": "tools",
+      "kind": "runner",
+      "purpose": "ripgrep via winget (Windows) or presence check (Linux/macOS) (rg on PATH).",
+      "runner": {
+        "ps1": "scripts/install-ripgrep.ps1",
+        "sh": "scripts/install-ripgrep.sh",
+        "ps1Args": [],
+        "timeoutSec": 600
+      },
+      "requires": { "bins": ["winget"], "binsSh": [], "env": [] },
+      "verifyCommand": { "ps1": "rg --version", "sh": "rg --version", "expectExit": 0 },
+      "provides": [],
+      "sideEffects": []
+    },
+    {
+      "id": "mdbook",
+      "tier": "tools",
+      "kind": "runner",
+      "purpose": "mdBook CLI (rust-lang/mdBook, MPL-2.0, pinned 0.5.4) for building Markdown books; SHA256 pinned, User PATH registered.",
+      "runner": {
+        "ps1": "scripts/install-mdbook.ps1",
+        "sh": "scripts/install-mdbook.sh",
+        "ps1Args": [],
+        "timeoutSec": 600
+      },
+      "requires": { "bins": [], "env": [] },
+      "verifyCommand": {
+        "ps1": "& (Join-Path $env:LOCALAPPDATA 'Programs\\mdbook\\mdbook.exe') --version",
+        "sh": "~/.local/bin/mdbook --version",
+        "expectExit": 0
+      },
+      "provides": [
+        { "path": "%LOCALAPPDATA%/Programs/mdbook/mdbook.exe", "shPath": "~/.local/bin/mdbook", "kind": "file" }
+      ],
+      "sideEffects": ["User PATH += %LOCALAPPDATA%\\Programs\\mdbook (Windows) or ~/.local/bin block in ~/.profile (Linux/macOS)"],
+      "notes": "mdBook releases ship no checksum file; the installer pins the v0.5.4 asset hashes. Upgrade: bump Version in both installers and the hash maps."
+    },
+    {
+      "id": "opendeepwiki",
+      "tier": "tools",
+      "kind": "runner",
+      "purpose": "OpenDeepWiki clone (AIDotNet/OpenDeepWiki, MIT, pinned v2.0.6) + .env + portable compose.opencode.yaml; MCP at http://localhost:18081/api/mcp.",
+      "runner": {
+        "ps1": "scripts/install-opendeepwiki.ps1",
+        "sh": "scripts/install-opendeepwiki.sh",
+        "ps1Args": [],
+        "timeoutSec": 600
+      },
+      "requires": { "bins": ["git"], "env": [] },
+      "provides": [
+        { "path": "~/.opendeepwiki/compose.yaml", "kind": "file" },
+        { "path": "~/.opendeepwiki/compose.opencode.yaml", "kind": "file" },
+        { "path": "~/.opendeepwiki/.env", "kind": "file" }
+      ],
+      "sideEffects": [],
+      "notes": "Installer never starts Docker and never writes secrets. Fill LLM keys in ~/.opendeepwiki/.env, then: docker compose -f compose.opencode.yaml up -d --build (backend 18081, web 8090). mcp.opendeepwiki stays enabled=false until the server is running."
+    },
+    {
+      "id": "self-audit",
+      "tier": "tools",
+      "kind": "runner",
+      "purpose": "5-layer self-audit: 6 omO rules + 3 skills + 2 plugins + veritaserum/selfcheckgpt externals.",
+      "runner": {
+        "ps1": "scripts/install-self-audit-complete.ps1",
+        "sh": "scripts/install-self-audit-complete.sh",
+        "ps1Args": [],
+        "timeoutSec": 1800
+      },
+      "requires": { "bins": ["git", "node", "npm", "python"], "env": [] },
+      "provides": [
+        { "path": "~/.omo/rules/evidence-gate.md", "kind": "file" },
+        { "path": "~/.omo/rules/verification-gate.md", "kind": "file" },
+        { "path": "~/.config/opencode/plugins/veritaserum-stop.ts", "kind": "file" },
+        { "path": "~/.config/opencode/plugins/selfcheckgpt.ts", "kind": "file" },
+        { "path": "~/.claude/skills/cove-verify/SKILL.md", "kind": "file" },
+        { "path": "~/.claude/skills/icalm-abstain/SKILL.md", "kind": "file" },
+        { "path": "~/.claude/skills/harsh-critic/SKILL.md", "kind": "file" }
+      ],
+      "sideEffects": ["git clone ~/.veritaserum", "pip install selfcheckgpt", "spacy model download"],
+      "notes": "Writes 3 skills under ~/.claude/skills, NOT ~/.config/opencode/skills. A verifier that only walks the opencode tree reports them missing incorrectly."
+    },
+    {
+      "id": "experience-system",
+      "tier": "service",
+      "kind": "runner",
+      "purpose": "Experience agent + plugin + service bundle (service.py, mmr, rerank, selection) + local service on 127.0.0.1:18791.",
+      "runner": {
+        "ps1": "scripts/experience-system/install.ps1",
+        "sh": "scripts/experience-system/install.sh",
+        "ps1Args": [],
+        "timeoutSec": 600
+      },
+      "requires": { "bins": ["python"], "env": [] },
+      "provides": [
+        { "path": "~/.config/opencode/agents/exp-system-agent.md", "kind": "file" },
+        { "path": "~/.config/opencode/plugins/experience-system.js", "kind": "file" },
+        { "path": "~/.config/opencode/plugins/experience-system/", "kind": "dir" },
+        { "path": "~/.config/opencode/experience-service/service.py", "kind": "file" },
+        { "path": "~/.config/opencode/experience-service/mmr.py", "kind": "file" },
+        { "path": "~/.config/opencode/experience-service/rerank.py", "kind": "file" },
+        { "path": "~/.config/opencode/experience-service/selection.py", "kind": "file" }
+      ],
+      "runtimeCheck": {
+        "ps1": "try { $r = Invoke-WebRequest -Uri 'http://127.0.0.1:18791/health' -UseBasicParsing -TimeoutSec 3; if ($r.StatusCode -eq 200) { exit 0 } else { exit 1 } } catch { exit 1 }",
+        "sh": "curl -fsS -m 3 http://127.0.0.1:18791/health >/dev/null 2>&1",
+        "severity": "warn",
+        "hint": "exp_recover needs ~/.config/opencode/experience-service/service.py; if it is absent the tool returns service_script_missing"
+      },
+      "sideEffects": ["starts python service (detached)", "creates %LOCALAPPDATA% (Windows) or ~/.local/share (Linux/macOS) opencode/experience DB dir"],
+      "notes": "This entry exists because the 2026-12-07 local_llm failure was exactly this omission: plugin + agent deployed, service bundle never copied, so exp_recover had nothing to start."
+    },
+    {
+      "id": "opencode-supervisor",
+      "tier": "service",
+      "kind": "runner",
+      "optional": true,
+      "requiresParams": true,
+      "purpose": "Crash-recovery supervisor state dir + 2 Scheduled Tasks.",
+      "runner": {
+        "ps1": "scripts/install-opencode-supervisor.ps1",
+        "sh": "scripts/install-opencode-supervisor.sh",
+        "ps1Args": [],
+        "timeoutSec": 300
+      },
+      "requires": { "bins": [], "env": [] },
+      "provides": [],
+      "sideEffects": ["registers Scheduled Tasks"],
+      "notes": "Skipped unless -IncludeOptional. -ProjectDir and -OpencodeExe default to C:\\Users\\<user>\\... (another machine), so an orchestrator MUST pass both; run it manually with explicit paths."
+    }
+  ]
+}

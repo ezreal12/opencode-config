@@ -1,0 +1,15 @@
+# Line ending normalization for cross-platform reproducibility
+# Force LF for shell scripts (mnm hooks, githooks, frankbria)
+*.sh text eol=lf
+*.bash text eol=lf
+.githooks/* text eol=lf
+scripts/*.{ps1,sh} text eol=lf
+
+# PowerShell scripts: keep as-is (BOM preserved via working-tree-encoding)
+*.ps1 -text working-tree-encoding=UTF-8
+
+# Markdown: normalize to LF for consistency
+*.md text eol=lf
+
+# Ensure LF for vendored scripts
+vendor/**/*.{sh,bash} text eol=lf

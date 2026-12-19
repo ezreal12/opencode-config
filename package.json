@@ -1,0 +1,28 @@
+{
+  "name": "opencode-config",
+  "version": "1.0.0",
+  "description": "OpenCode CLI configuration for **ezreal12**. Cross-PC / Cross-Version OpenCode setup with **skills, subagents, and rules** — backed by Git.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "deploy": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deploy-all.ps1",
+    "deploy:verify": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deploy-all.ps1 -Verify",
+    "deploy:assets": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deploy-all.ps1 -Tier assets"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ezreal12/opencode-config.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/ezreal12/opencode-config/issues"
+  },
+  "homepage": "https://github.com/ezreal12/opencode-config#readme"
+}

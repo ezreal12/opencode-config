@@ -1,0 +1,149 @@
+﻿# Secrets and credentials - DO NOT COMMIT
+auth.json
+*.local.json
+.env
+.env.*
+
+# OpenCode runtime artifacts (state, cache, db) ??excluded
+.opencode/state/
+
+# Skill build artifacts (cross-project-session-insight generates a 100MB+ HTML)
+.opencode/skills/**/.out/
+
+node_modules/
+*.log
+opencode.db
+opencode.db-shm
+opencode.db-wal
+
+# omO plugin runtime artifacts (sessions, cache, daemon state, logs) ??excluded
+# Project-level omO config (.omo/omo.jsonc) is TRACKED for reproducibility
+# (contains agent override for MiniMax-only operation).
+.omo/run-continuation/
+.omo/cache/
+.omo/sessions/
+.omo/codegraph/
+# graphify output (local knowledge graph: graph.json / graph.html / GRAPH_REPORT.md)
+graphify-out/
+# tokensave MCP index (local libSQL knowledge graph; .tokensave/tokensave.db, per project) (2026-12-06)
+.tokensave/
+.omo/lsp-daemon/
+.omo/runtime/
+.omo/logs/
+.omo/*.bak
+.omo/*.bak.*
+!.omo/omo.jsonc
+!.omo/omo.json
+
+# OpenCode static config ??TRACKED for reproducibility
+# (skills/, agents/, commands/, plugins/, AGENTS.md are versioned on purpose)
+# See README.md "OpenCode Reproducible Environment" for rationale
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Visual QA / Playwright artifacts (auto-generated, not versioned)
+.playwright-mcp/
+section*.png
+footer-*.png
+screenshot-*.png
+debug-*.png
+# Playwright MCP persistent profile (only relevant if installed inside repo;
+OS-level %AppData%\Local\ms-playwright\ is already outside repo)
+ms-playwright/
+# Python bytecode cache (behavior constraints src/constraints/)
+__pycache__/
+*.pyc
+*.pyo
+# Pre-v5-upgrade global config backups (one-time migration safety nets, NOT version-controlled)
+# PowerShell ModuleAnalysisCache (OS-generated, not repo-owned)
+Microsoft/
+# Temporary debug/diagnostic plans written under .omo/plans/ (session-scoped; not part of reproducible config)
+.omo/plans/
+
+# Project-local Claude Code settings stay untracked (per-machine hook wiring, if any)
+.claude/settings.json
+.claude/settings.json.bak
+
+# Runtime diagnostic state + ad-hoc research dirs (NOT reproducible config)
+runs/
+# frankbria-ralph integration runtime (2026-09-21 added)
+# scripts/install-frankbria.ps1은 $HOME/.frankbria-ralph/에 clone + patch + smoke test.
+# Repo 내부에 들어오는일은 없고, 다만 installer가 backup rotation의 .bak을 남긴다 (C:\Users\<user>\.frankbria-ralph\*.bak)
+# 이 경로는 OS user home에 있어 repo .gitignore 무관이지만, 향후 submodule/subtree 전환 시 대비.
+.frankbria-ralph/
+
+
+# scripts/install-*.ps1 installer backup rotation artifacts (2026-10-01)
+# installer은 idempotent + safety 위해 이전 파일을 *.bak으로 남김 (최대 3개)
+# 이 경로는 *.bak은 runtime backup이라 repo에 들어가지 않아야 함.
+.githooks/*.bak
+.githooks/*.bak.*
+
+# Local debug HTTP server (used to inspect 100MB+ HTML in browser)
+scripts/_serve.py
+# Chrome-devtools MCP profile leak (2026-10-03): chrome-devtools-mcp does not expand
+# `%USERPROFILE%` env var in `--userDataDir` arg, so it creates a literal folder
+# named `%USERPROFILE%` in cwd. Real chrome profile data lives inside; gitignored
+# to prevent accidental commit.
+%USERPROFILE%/
+
+# Plugin runtime artifacts written into the working directory (veritaserum writes a
+# literal "undefined/" folder when a cache path is unset)
+undefined/
+
+# Git worktrees (isolated workspaces for parallel feature work)
+.worktrees/
+
+# omO per-session runtime state (goal loop + ulw-loop), not reproducible config (2026-11-11)
+.omo/goal/
+.omo/ulw-loop/
+
+# Local agent scratch dirs from test runs (.codex/_rule-dup-test and friends)
+.codex/
+
+# Hook verification receipts written into docs/ by the retired T5 pipeline
+docs/.claude/
+
+# Raw research scratch: scraped API dumps behind the graft / self-improving-agent studies
+research_notes/
+
+# archify generated document output (25-page HTML set from the 2026-11-12
+# Parallel-Sisyphus run). The tracked plan doc names `.archify/**` as its write
+# target, not a versioned deliverable; the set is ~24.5 MB of regenerable HTML,
+# so it stays local.
+.archify/
+
+# Generated evidence caches from the legacy experience-system-v1 run.
+# They are regenerable local artifacts (200MB+ sqlite + bun/tool caches).
+legacy/**/.tmp/
+legacy/**/harness/cache/
+legacy/**/harness/data/
+legacy/**/harness/state/
+
+
+legacy/experience-system-v1/docs/evidence/2026-12-02-model-selection/hooks/toolgate/harness/proj/
+
+# Experience experiment runtime sandboxes (machine-local xdg trees, package caches, session DBs, logs)
+artifacts/**/03-runtime/xdg/
+artifacts/**/03-runtime/xdg-*/
+artifacts/**/03-runtime/provider/
+artifacts/**/03-runtime/logs/
+artifacts/**/03-runtime/db-hostcfg/workspace/
+artifacts/**/05-harness/xdg/
+
+# SQLite sidecars in evidence (recreated whenever a DB is opened)
+artifacts/**/*.db-shm
+artifacts/**/*.db-wal
+
+# Generated Claude Code plugin tree (rebuilt by claude-plugin/build.mjs; never commit)
+claude-plugin/opencode-parity/mcp/
+claude-plugin/opencode-parity/vendor/
+
+# Local OpenCode runtime lock directory
+_state/

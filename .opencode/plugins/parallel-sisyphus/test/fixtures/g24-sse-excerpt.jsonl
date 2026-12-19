@@ -1,0 +1,14 @@
+{"t": 1794062779438, "type": "message.updated", "sid": "ses_e49867c89ffeiCILQApFv5XPrw", "mid": "msg_1b679837d001tjbqLakOzAPwDQ", "role": "user", "parentID": null, "completed": null, "created": 1794062779289, "error_name": null, "finish": null}
+{"t": 1794062779439, "type": "message.part.updated", "sid": "ses_e49867c89ffeiCILQApFv5XPrw", "mid": "msg_1b679837d001tjbqLakOzAPwDQ", "pid": "prt_1b679839e001hAhCSSjb9lkOP6", "ptype": "text", "text": "[PS#12] reply with one short line OK-A"}
+{"t": 1794062779439, "type": "session.status", "sid": "ses_e49867c89ffeiCILQApFv5XPrw", "status": {"type": "busy"}}
+{"t": 1794062779931, "type": "message.updated", "sid": "ses_e49867c89ffeiCILQApFv5XPrw", "mid": "msg_1b6798618001I79rOphj8E8qg5", "role": "assistant", "parentID": "msg_1b679837d001tjbqLakOzAPwDQ", "completed": null, "created": 1794062779928, "error_name": null, "finish": null}
+{"t": 1794062783240, "type": "message.updated", "sid": "ses_e49867c89ffeiCILQApFv5XPrw", "mid": "msg_1b679837d001tjbqLakOzAPwDQ", "role": "user", "parentID": null, "completed": null, "created": 1794062779289, "error_name": null, "finish": null}
+{"t": 1794062785122, "type": "session.status", "sid": "ses_e49867c89ffeiCILQApFv5XPrw", "status": {"type": "busy"}}
+{"t": 1794062785229, "type": "message.part.updated", "sid": "ses_e49867c89ffeiCILQApFv5XPrw", "mid": "msg_1b6798618001I79rOphj8E8qg5", "pid": "prt_1b6799a68001tb7KdmfkQKbupa", "ptype": "step-start"}
+{"t": 1794062785230, "type": "message.part.updated", "sid": "ses_e49867c89ffeiCILQApFv5XPrw", "mid": "msg_1b6798618001I79rOphj8E8qg5", "pid": "prt_1b6799a6a001BQPxA1EjAHz7zP", "ptype": "text", "text": ""}
+{"t": 1794062785231, "type": "message.part.updated", "sid": "ses_e49867c89ffeiCILQApFv5XPrw", "mid": "msg_1b6798618001I79rOphj8E8qg5", "pid": "prt_1b6799a6a001BQPxA1EjAHz7zP", "ptype": "text", "text": "ACK<ORTANT>[PS#12] reply with one short line OK-A>"}
+{"t": 1794062785405, "type": "message.part.updated", "sid": "ses_e49867c89ffeiCILQApFv5XPrw", "mid": "msg_1b6798618001I79rOphj8E8qg5", "pid": "prt_1b6799b75001GzYKviJJWFSQYf", "ptype": "step-finish"}
+{"t": 1794062785405, "type": "message.updated", "sid": "ses_e49867c89ffeiCILQApFv5XPrw", "mid": "msg_1b6798618001I79rOphj8E8qg5", "role": "assistant", "parentID": "msg_1b679837d001tjbqLakOzAPwDQ", "completed": null, "created": 1794062779928, "error_name": null, "finish": "stop"}
+{"t": 1794062785530, "type": "message.updated", "sid": "ses_e49867c89ffeiCILQApFv5XPrw", "mid": "msg_1b6798618001I79rOphj8E8qg5", "role": "assistant", "parentID": "msg_1b679837d001tjbqLakOzAPwDQ", "completed": 1794062785510, "created": 1794062779928, "error_name": null, "finish": "stop"}
+{"t": 1794062785530, "type": "session.status", "sid": "ses_e49867c89ffeiCILQApFv5XPrw", "status": {"type": "busy"}}
+{"t": 1794062785530, "type": "session.status", "sid": "ses_e49867c89ffeiCILQApFv5XPrw", "status": {"type": "idle"}}

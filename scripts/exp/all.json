@@ -1,0 +1,2083 @@
+{
+  "C1": {
+    "check": "C1",
+    "detail": {
+      "candidates": [
+        {
+          "candidate": "Laya",
+          "license": true,
+          "ok": true,
+          "urls": 4,
+          "with_access_date": 4
+        },
+        {
+          "candidate": "GLiNER2.5-Decide",
+          "license": true,
+          "ok": true,
+          "urls": 3,
+          "with_access_date": 3
+        },
+        {
+          "candidate": "Semantic Router IndexedRouter",
+          "license": true,
+          "ok": true,
+          "urls": 4,
+          "with_access_date": 4
+        },
+        {
+          "candidate": "SetFit",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "fastText supervised",
+          "license": true,
+          "ok": true,
+          "urls": 3,
+          "with_access_date": 3
+        },
+        {
+          "candidate": "scikit-learn TF-IDF + LogisticRegression",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "Zero-shot NLI (DeBERTa-v3)",
+          "license": true,
+          "ok": true,
+          "urls": 3,
+          "with_access_date": 3
+        },
+        {
+          "candidate": "Fine-tuned ModernBERT",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "SBERT kNN (all-MiniLM-L6-v2)",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "RouteLLM (mf / bert)",
+          "license": true,
+          "ok": true,
+          "urls": 3,
+          "with_access_date": 3
+        },
+        {
+          "candidate": "LightGBM",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "MAPIE (보정·기권 레이어)",
+          "license": true,
+          "ok": true,
+          "urls": 3,
+          "with_access_date": 3
+        }
+      ],
+      "checks": {
+        "candidate_ok_count": 12,
+        "candidates": 12,
+        "dated_urls": 33,
+        "min_candidates": 8,
+        "per_candidate_license": true,
+        "per_candidate_urls": true,
+        "primary_sources": 33,
+        "recommendation_range": [
+          2,
+          3
+        ],
+        "recommendations": 3,
+        "sections": true,
+        "total_urls": 33,
+        "unverified_nonempty": true
+      },
+      "ok": true,
+      "problems": [],
+      "profile": "decision",
+      "report": "docs\\research\\2026-12-02-decision-models.md",
+      "tool": "check_research"
+    },
+    "elapsed_s": 1.02,
+    "exit": 0,
+    "pass": true
+  },
+  "C10": {
+    "check": "C10",
+    "detail": {
+      "checks": {
+        "reports": 8,
+        "sample_rate": 0.2,
+        "timeout_seconds": 8.0
+      },
+      "dir": "docs\\research",
+      "ok": false,
+      "problems": [
+        "2026-12-02-hooks-security.md: 4 URL(s) without access date, first=https://opencode.ai/docs/plugins/",
+        "2026-12-02-hooks-security.md: candidate 도구 실행 전 차단 게이트 has 0 source(s), need >= 2",
+        "2026-12-02-hooks-security.md: candidate 선언적 권한·정책 has 0 source(s), need >= 2",
+        "2026-12-02-hooks-security.md: candidate 신원 게이트 has 0 source(s), need >= 2",
+        "2026-12-02-hooks-security.md: candidate 데이터 신뢰 경계 has 0 source(s), need >= 2",
+        "2026-12-02-hooks-security.md: candidate 출력 스캔 has 0 source(s), need >= 2",
+        "2026-12-02-hooks-security.md: candidate 저장소 격리 has 0 source(s), need >= 2",
+        "2026-12-02-hooks-security.md: candidate 2.x 훅 이행 has 0 source(s), need >= 2"
+      ],
+      "reports": [
+        {
+          "candidates": 12,
+          "dated_urls": 33,
+          "http": [
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://huggingface.co/fastino/GLiNER2.5-Decide"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://arxiv.org/abs/2406.18665"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://github.com/facebookresearch/fastText"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://github.com/lightgbm-org/LightGBM"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://fasttext.cc/docs/en/supervised-models.html"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://huggingface.co/MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://mapie.readthedocs.io/en/stable/api/calibration/"
+            }
+          ],
+          "http_ok": 7,
+          "ok": true,
+          "report": "2026-12-02-decision-models.md",
+          "sampled": 7,
+          "urls": 33
+        },
+        {
+          "candidates": 9,
+          "dated_urls": 18,
+          "http": [
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://ai.google.dev/gemini-api/docs/embeddings"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://www.sbert.net/docs/pretrained_models.html"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://ai.google.dev/gemini-api/docs/models/gemini-embedding-001"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B"
+            }
+          ],
+          "http_ok": 4,
+          "ok": true,
+          "report": "2026-12-02-embedding-general.md",
+          "sampled": 4,
+          "urls": 18
+        },
+        {
+          "candidates": 8,
+          "dated_urls": 20,
+          "http": [
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://huggingface.co/jinaai/jina-embeddings-v3/raw/main/README.md"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://huggingface.co/Xenova/bge-m3/raw/main/README.md"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://huggingface.co/jinaai/jina-embeddings-v3"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://huggingface.co/api/models/jhgan/ko-sroberta-multitask"
+            }
+          ],
+          "http_ok": 4,
+          "ok": true,
+          "report": "2026-12-02-embedding-ko-light.md",
+          "sampled": 4,
+          "urls": 20
+        },
+        {
+          "candidates": 7,
+          "dated_urls": 4,
+          "http": [
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://opencode.ai/docs/build/plugins/server/"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://opencode.ai/docs/build/plugins/migrate-v1/"
+            }
+          ],
+          "http_ok": 2,
+          "ok": false,
+          "report": "2026-12-02-hooks-security.md",
+          "sampled": 2,
+          "urls": 8
+        },
+        {
+          "candidates": 9,
+          "dated_urls": 20,
+          "http": [
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://github.com/Marker-Inc-Korea/AutoRAG-example-korean-embedding-benchmark"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://arxiv.org/abs/2407.19669"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://huggingface.co/dragonkue/bge-reranker-v2-m3-ko"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://huggingface.co/jinaai/jina-reranker-v3.5/raw/main/README.md"
+            }
+          ],
+          "http_ok": 4,
+          "ok": true,
+          "report": "2026-12-02-rerankers.md",
+          "sampled": 4,
+          "urls": 20
+        },
+        {
+          "candidates": 5,
+          "dated_urls": 8,
+          "http": [
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://alexgarcia.xyz/sqlite-vec/features/knn.html"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://alexgarcia.xyz/sqlite-vec/guides/binary-quant.html"
+            }
+          ],
+          "http_ok": 2,
+          "ok": true,
+          "report": "2026-12-02-retrieval-stack.md",
+          "sampled": 2,
+          "urls": 8
+        },
+        {
+          "candidates": 12,
+          "dated_urls": 25,
+          "http": [
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://huggingface.co/meta-llama/Llama-Guard-3-1B"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://github.com/ibm-granite/granite-guardian"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://github.com/SkyworkAI/Skywork-Reward-V2"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://huggingface.co/Skywork/Skywork-Reward-V2-Llama-3.1-8B"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://dev.meta.ai/llama/docs/model-cards-and-prompt-formats/llama-guard-3"
+            }
+          ],
+          "http_ok": 5,
+          "ok": true,
+          "report": "2026-12-02-reward-scorers.md",
+          "sampled": 5,
+          "urls": 25
+        },
+        {
+          "candidates": 4,
+          "dated_urls": 24,
+          "http": [
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://onnxruntime.ai/docs/api/python/api_summary.html"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://huggingface.co/convaiinnovations/laya"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://www.sqlite.org/wal.html"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html"
+            },
+            {
+              "ok": true,
+              "status": 200,
+              "url": "https://bun.com/docs/runtime/workers"
+            }
+          ],
+          "http_ok": 5,
+          "ok": true,
+          "report": "2026-12-02-runtime-service.md",
+          "sampled": 5,
+          "urls": 24
+        }
+      ],
+      "tool": "check_sources"
+    },
+    "elapsed_s": 14.83,
+    "exit": 1,
+    "pass": false
+  },
+  "C11": {
+    "check": "C11",
+    "detail": {
+      "checks": {
+        "reports": 8
+      },
+      "dir": "docs\\research",
+      "ok": false,
+      "problems": [
+        "2026-12-02-hooks-security.md: candidate 도구 실행 전 차단 게이트 missing download_id, quantization",
+        "2026-12-02-hooks-security.md: candidate 선언적 권한·정책 missing download_id, quantization",
+        "2026-12-02-hooks-security.md: candidate 신원 게이트 missing download_id, quantization",
+        "2026-12-02-hooks-security.md: candidate 데이터 신뢰 경계 missing download_id, quantization",
+        "2026-12-02-hooks-security.md: candidate 출력 스캔 missing download_id, quantization",
+        "2026-12-02-hooks-security.md: candidate 저장소 격리 missing download_id, quantization",
+        "2026-12-02-hooks-security.md: candidate 2.x 훅 이행 missing download_id, quantization"
+      ],
+      "reports": [
+        {
+          "candidates": 12,
+          "items": [
+            {
+              "candidate": "Laya",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "GLiNER2.5-Decide",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "Semantic Router IndexedRouter",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "SetFit",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "fastText supervised",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "scikit-learn TF-IDF + LogisticRegression",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "Zero-shot NLI (DeBERTa-v3)",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "Fine-tuned ModernBERT",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "SBERT kNN (all-MiniLM-L6-v2)",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "RouteLLM (mf / bert)",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "LightGBM",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "MAPIE (보정·기권 레이어)",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            }
+          ],
+          "ok": true,
+          "report": "2026-12-02-decision-models.md",
+          "repro_subsections": 14
+        },
+        {
+          "candidates": 9,
+          "items": [
+            {
+              "candidate": "BAAI/bge-m3",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "intfloat/multilingual-e5-large-instruct",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "intfloat/multilingual-e5-small",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 2,
+              "ok": true
+            },
+            {
+              "candidate": "Qwen/Qwen3-Embedding-0.6B",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 2,
+              "ok": true
+            },
+            {
+              "candidate": "jinaai/jina-embeddings-v3",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 2,
+              "ok": true
+            },
+            {
+              "candidate": "embed-multilingual-v3.0 (Cohere)",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "text-embedding-3-large (OpenAI)",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "gemini-embedding-001 (Google)",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "paraphrase-multilingual-mpnet-base-v2",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            }
+          ],
+          "ok": true,
+          "report": "2026-12-02-embedding-general.md",
+          "repro_subsections": 16
+        },
+        {
+          "candidates": 8,
+          "items": [
+            {
+              "candidate": "nlpai-lab/KURE-v1",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "dragonkue/BGE-m3-ko",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "BAAI/bge-m3",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "nlpai-lab/KoE5",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "intfloat/multilingual-e5-small",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "jhgan/ko-sroberta-multitask",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "jinaai/jina-embeddings-v3",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            }
+          ],
+          "ok": true,
+          "report": "2026-12-02-embedding-ko-light.md",
+          "repro_subsections": 13
+        },
+        {
+          "candidates": 7,
+          "items": [
+            {
+              "candidate": "도구 실행 전 차단 게이트",
+              "facts": {
+                "download_id": false,
+                "measurement": true,
+                "quantization": false,
+                "run_command": true
+              },
+              "matched_blocks": 0,
+              "ok": false
+            },
+            {
+              "candidate": "선언적 권한·정책",
+              "facts": {
+                "download_id": false,
+                "measurement": true,
+                "quantization": false,
+                "run_command": true
+              },
+              "matched_blocks": 0,
+              "ok": false
+            },
+            {
+              "candidate": "신원 게이트",
+              "facts": {
+                "download_id": false,
+                "measurement": true,
+                "quantization": false,
+                "run_command": true
+              },
+              "matched_blocks": 0,
+              "ok": false
+            },
+            {
+              "candidate": "데이터 신뢰 경계",
+              "facts": {
+                "download_id": false,
+                "measurement": true,
+                "quantization": false,
+                "run_command": true
+              },
+              "matched_blocks": 0,
+              "ok": false
+            },
+            {
+              "candidate": "출력 스캔",
+              "facts": {
+                "download_id": false,
+                "measurement": true,
+                "quantization": false,
+                "run_command": true
+              },
+              "matched_blocks": 0,
+              "ok": false
+            },
+            {
+              "candidate": "저장소 격리",
+              "facts": {
+                "download_id": false,
+                "measurement": true,
+                "quantization": false,
+                "run_command": true
+              },
+              "matched_blocks": 0,
+              "ok": false
+            },
+            {
+              "candidate": "2.x 훅 이행",
+              "facts": {
+                "download_id": false,
+                "measurement": true,
+                "quantization": false,
+                "run_command": true
+              },
+              "matched_blocks": 0,
+              "ok": false
+            }
+          ],
+          "ok": false,
+          "report": "2026-12-02-hooks-security.md",
+          "repro_subsections": 0
+        },
+        {
+          "candidates": 9,
+          "items": [
+            {
+              "candidate": "BAAI/bge-reranker-v2-m3",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "dragonkue/bge-reranker-v2-m3-ko",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "Qwen/Qwen3-Reranker-0.6B",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "jinaai/jina-reranker-v3.5",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "Alibaba-NLP/gte-multilingual-reranker-base",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "mixedbread-ai/mxbai-rerank-base-v2",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "Dongjin-kr/ko-reranker",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "Cohere Rerank 5 (pro/fast)",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "Voyage rerank-3 / 3-lite",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            }
+          ],
+          "ok": true,
+          "report": "2026-12-02-rerankers.md",
+          "repro_subsections": 10
+        },
+        {
+          "candidates": 5,
+          "items": [
+            {
+              "candidate": "A. FTS5 trigram 단독",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "B. FTS5 unicode61 + prefix",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "C. sqlite-vec 단독",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "D. A+B+C + RRF",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "E. 외부 ANN(Qdrant/LanceDB/FAISS/pgvector)",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            }
+          ],
+          "ok": true,
+          "report": "2026-12-02-retrieval-stack.md",
+          "repro_subsections": 10
+        },
+        {
+          "candidates": 12,
+          "items": [
+            {
+              "candidate": "C1 convaiinnovations/laya (English)",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "C2 convaiinnovations/laya-multilingual",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "C3 convaiinnovations/laya-typed-decisions",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "C4 BAAI/bge-reranker-v2-m3",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "C5 Skywork/Skywork-Reward-V2-Qwen3-0.6B",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "C6 Skywork/Skywork-Reward-V2-Llama-3.1-8B",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "C7 RLHFlow/ArmoRM-Llama3-8B-v0.1",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "C8 Qwen/Qwen2.5-0.5B-Instruct",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "C9 HuggingFaceTB/SmolLM2-360M-Instruct",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "C10 Qwen/Qwen3-0.6B",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "C11 meta-llama/Llama-Guard-3-1B",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "C12 ibm-granite/granite-guardian-3.0-2b",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            }
+          ],
+          "ok": true,
+          "report": "2026-12-02-reward-scorers.md",
+          "repro_subsections": 21
+        },
+        {
+          "candidates": 4,
+          "items": [
+            {
+              "candidate": "Python 3.12 + uvicorn/HTTP + onnxruntime + sqlite3",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "Bun 1.4.x + Bun.serve + bun:sqlite + onnxruntime-node",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "Bun/Node 플러그인 + Python 서비스(HTTP)",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            },
+            {
+              "candidate": "C++/C# ONNX Runtime 네이티브 서비스",
+              "facts": {
+                "download_id": true,
+                "measurement": true,
+                "quantization": true,
+                "run_command": true
+              },
+              "matched_blocks": 1,
+              "ok": true
+            }
+          ],
+          "ok": true,
+          "report": "2026-12-02-runtime-service.md",
+          "repro_subsections": 12
+        }
+      ],
+      "tool": "check_repro"
+    },
+    "elapsed_s": 1.42,
+    "exit": 1,
+    "pass": false
+  },
+  "C12": {
+    "check": "C12",
+    "detail": {
+      "checks": {
+        "reports": 8
+      },
+      "dir": "docs\\research",
+      "ok": false,
+      "problems": [
+        "2026-12-02-hooks-security.md: 12 recommendation(s), need 2-3",
+        "2026-12-02-hooks-security.md: no rejection reasons in section 10",
+        "2026-12-02-hooks-security.md: no confidence statement in section 10"
+      ],
+      "reports": [
+        {
+          "candidates": 12,
+          "confidence": true,
+          "ok": true,
+          "recommendation_blocks": [
+            {
+              "label": "**R1 — SetFit(다국어 Sentence Transformer) + 온도 보정 + 임계값 기권**",
+              "matched": [
+                "Laya",
+                "SetFit"
+              ]
+            },
+            {
+              "label": "**R2 — Semantic Router IndexedRouter(다국어 임베딩) + `fit()` 보정 + OOD 발화**",
+              "matched": [
+                "Semantic Router IndexedRouter",
+                "SetFit"
+              ]
+            },
+            {
+              "label": "**R3 — Fine-tuned ModernBERT(다국어 인코더로 교체) 또는 Laya-typed-decisions 자체 라벨 파인튜닝**",
+              "matched": [
+                "Laya",
+                "Fine-tuned ModernBERT"
+              ]
+            }
+          ],
+          "recommendations": 3,
+          "rejection_reasons": true,
+          "report": "2026-12-02-decision-models.md",
+          "unresolved_questions": true
+        },
+        {
+          "candidates": 9,
+          "confidence": true,
+          "ok": true,
+          "recommendation_blocks": [
+            {
+              "label": "### 권장 1 — CPU 대량 색인, 짧은 청크: `multilingual-e5-small` (C3)",
+              "matched": [
+                "BAAI/bge-m3",
+                "intfloat/multilingual-e5-small"
+              ]
+            },
+            {
+              "label": "### 권장 2 — 온프레미스 기본값, 혼합 언어·장문: `BAAI/bge-m3` (C1)",
+              "matched": [
+                "BAAI/bge-m3",
+                "intfloat/multilingual-e5-small"
+              ]
+            },
+            {
+              "label": "### 권장 3 — 32K 문맥·공개 라이선스·품질 균형: `Qwen3-Embedding-0.6B` (C4)",
+              "matched": [
+                "intfloat/multilingual-e5-large-instruct",
+                "Qwen/Qwen3-Embedding-0.6B"
+              ]
+            }
+          ],
+          "recommendations": 3,
+          "rejection_reasons": true,
+          "report": "2026-12-02-embedding-general.md",
+          "unresolved_questions": true
+        },
+        {
+          "candidates": 8,
+          "confidence": true,
+          "ok": true,
+          "recommendation_blocks": [
+            {
+              "label": "### 권장 1 — `nlpai-lab/KURE-v1` (기본 한국어 검색)",
+              "matched": [
+                "nlpai-lab/KURE-v1"
+              ]
+            },
+            {
+              "label": "### 권장 2 — `dragonkue/BGE-m3-ko` (KURE-v1과 A/B 필수)",
+              "matched": [
+                "dragonkue/BGE-m3-ko"
+              ]
+            },
+            {
+              "label": "### 권장 3 — `intfloat/multilingual-e5-small` (경량/저지연 경로)",
+              "matched": [
+                "intfloat/multilingual-e5-small"
+              ]
+            }
+          ],
+          "recommendations": 3,
+          "rejection_reasons": true,
+          "report": "2026-12-02-embedding-ko-light.md",
+          "unresolved_questions": true
+        },
+        {
+          "candidates": 7,
+          "confidence": false,
+          "ok": false,
+          "recommendation_blocks": [],
+          "recommendations": 12,
+          "rejection_reasons": false,
+          "report": "2026-12-02-hooks-security.md",
+          "unresolved_questions": true
+        },
+        {
+          "candidates": 9,
+          "confidence": true,
+          "ok": true,
+          "recommendation_blocks": [
+            {
+              "label": "**권장 1 — 기준선은 C2(bge-reranker-v2-m3-ko) + C1(bge-reranker-v2-m3) 2개로 시작한다.**",
+              "matched": [
+                "BAAI/bge-reranker-v2-m3",
+                "dragonkue/bge-reranker-v2-m3-ko",
+                "Alibaba-NLP/gte-multilingual-reranker-base",
+                "Dongjin-kr/ko-reranker"
+              ]
+            },
+            {
+              "label": "**권장 2 — 512토큰을 넘는 문서나 instruct 튜닝이 필요하면 C3(Qwen3-Reranker-0.6B)를 도전자로 붙인다.**",
+              "matched": [
+                "BAAI/bge-reranker-v2-m3",
+                "Qwen/Qwen3-Reranker-0.6B"
+              ]
+            },
+            {
+              "label": "**권장 3 — GPU·운영 인력이 없으면 C8(Cohere Rerank 5 fast)를 관리형 폴백으로 둔다.**",
+              "matched": [
+                "BAAI/bge-reranker-v2-m3",
+                "dragonkue/bge-reranker-v2-m3-ko",
+                "Qwen/Qwen3-Reranker-0.6B",
+                "jinaai/jina-reranker-v3.5",
+                "Alibaba-NLP/gte-multilingual-reranker-base",
+                "mixedbread-ai/mxbai-rerank-base-v2",
+                "Dongjin-kr/ko-reranker",
+                "Cohere Rerank 5 (pro/fast)",
+                "Voyage rerank-3 / 3-lite"
+              ]
+            }
+          ],
+          "recommendations": 3,
+          "rejection_reasons": true,
+          "report": "2026-12-02-rerankers.md",
+          "unresolved_questions": true
+        },
+        {
+          "candidates": 5,
+          "confidence": true,
+          "ok": true,
+          "recommendation_blocks": [
+            {
+              "label": "### 권장 1 — 10k~100k 기본: D. A+B+C + RRF",
+              "matched": [
+                "D. A+B+C + RRF"
+              ]
+            },
+            {
+              "label": "### 권장 2 — 1M+ 또는 p95<100 ms: E. 외부 ANN",
+              "matched": [
+                "E. 외부 ANN(Qdrant/LanceDB/FAISS/pgvector)"
+              ]
+            }
+          ],
+          "recommendations": 2,
+          "rejection_reasons": true,
+          "report": "2026-12-02-retrieval-stack.md",
+          "unresolved_questions": true
+        },
+        {
+          "candidates": 12,
+          "confidence": true,
+          "ok": true,
+          "recommendation_blocks": [
+            {
+              "label": "**1순위: Laya multilingual (C2) + Router, 필요 시 typed-decisions 파인튜닝 (C3)**",
+              "matched": [
+                "C1 convaiinnovations/laya (English)",
+                "C2 convaiinnovations/laya-multilingual",
+                "C3 convaiinnovations/laya-typed-decisions",
+                "C10 Qwen/Qwen3-0.6B",
+                "C11 meta-llama/Llama-Guard-3-1B",
+                "C12 ibm-granite/granite-guardian-3.0-2b"
+              ]
+            },
+            {
+              "label": "**2순위: bge-reranker-v2-m3 (C4) — 1차 재랭커**",
+              "matched": [
+                "C4 BAAI/bge-reranker-v2-m3"
+              ]
+            },
+            {
+              "label": "**3순위(실험): Skywork-Reward-V2-Qwen3-0.6B (C5) — 페어와이즈 타이브레이커**",
+              "matched": [
+                "C5 Skywork/Skywork-Reward-V2-Qwen3-0.6B"
+              ]
+            }
+          ],
+          "recommendations": 3,
+          "rejection_reasons": true,
+          "report": "2026-12-02-reward-scorers.md",
+          "unresolved_questions": true
+        },
+        {
+          "candidates": 4,
+          "confidence": true,
+          "ok": true,
+          "recommendation_blocks": [
+            {
+              "label": "### 권장 1 — C3 하이브리드 (opencode 플러그인=Bun, 서비스=Python)",
+              "matched": [
+                "Python 3.12 + uvicorn/HTTP + onnxruntime + sqlite3",
+                "Bun/Node 플러그인 + Python 서비스(HTTP)"
+              ]
+            },
+            {
+              "label": "### 권장 2 — C1 단일 Python 프로세스 (C3 클라이언트가 불필요할 때)",
+              "matched": [
+                "Python 3.12 + uvicorn/HTTP + onnxruntime + sqlite3",
+                "Bun/Node 플러그인 + Python 서비스(HTTP)"
+              ]
+            }
+          ],
+          "recommendations": 2,
+          "rejection_reasons": true,
+          "report": "2026-12-02-runtime-service.md",
+          "unresolved_questions": true
+        }
+      ],
+      "tool": "check_memo"
+    },
+    "elapsed_s": 1.72,
+    "exit": 1,
+    "pass": false
+  },
+  "C2": {
+    "check": "C2",
+    "detail": {
+      "candidates": [
+        {
+          "candidate": "BAAI/bge-reranker-v2-m3",
+          "license": true,
+          "ok": true,
+          "urls": 4,
+          "with_access_date": 4
+        },
+        {
+          "candidate": "dragonkue/bge-reranker-v2-m3-ko",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "Qwen/Qwen3-Reranker-0.6B",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "jinaai/jina-reranker-v3.5",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "Alibaba-NLP/gte-multilingual-reranker-base",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "mixedbread-ai/mxbai-rerank-base-v2",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "Dongjin-kr/ko-reranker",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "Cohere Rerank 5 (pro/fast)",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "Voyage rerank-3 / 3-lite",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        }
+      ],
+      "checks": {
+        "candidate_ok_count": 9,
+        "candidates": 9,
+        "dated_urls": 20,
+        "min_candidates": 6,
+        "per_candidate_license": true,
+        "per_candidate_urls": false,
+        "primary_sources": 20,
+        "recommendation_range": [
+          1,
+          12
+        ],
+        "recommendations": 3,
+        "sections": true,
+        "total_urls": 20,
+        "unverified_nonempty": true
+      },
+      "ok": true,
+      "problems": [],
+      "profile": "reranker",
+      "report": "docs\\research\\2026-12-02-rerankers.md",
+      "tool": "check_research"
+    },
+    "elapsed_s": 2.41,
+    "exit": 0,
+    "pass": true
+  },
+  "C3": {
+    "check": "C3",
+    "detail": {
+      "candidates": [
+        {
+          "candidate": "C1 convaiinnovations/laya (English)",
+          "license": true,
+          "ok": true,
+          "urls": 3,
+          "with_access_date": 3
+        },
+        {
+          "candidate": "C2 convaiinnovations/laya-multilingual",
+          "license": true,
+          "ok": true,
+          "urls": 3,
+          "with_access_date": 3
+        },
+        {
+          "candidate": "C3 convaiinnovations/laya-typed-decisions",
+          "license": true,
+          "ok": true,
+          "urls": 3,
+          "with_access_date": 3
+        },
+        {
+          "candidate": "C4 BAAI/bge-reranker-v2-m3",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "C5 Skywork/Skywork-Reward-V2-Qwen3-0.6B",
+          "license": true,
+          "ok": true,
+          "urls": 3,
+          "with_access_date": 3
+        },
+        {
+          "candidate": "C6 Skywork/Skywork-Reward-V2-Llama-3.1-8B",
+          "license": true,
+          "ok": true,
+          "urls": 3,
+          "with_access_date": 3
+        },
+        {
+          "candidate": "C7 RLHFlow/ArmoRM-Llama3-8B-v0.1",
+          "license": true,
+          "ok": true,
+          "urls": 3,
+          "with_access_date": 3
+        },
+        {
+          "candidate": "C8 Qwen/Qwen2.5-0.5B-Instruct",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "C9 HuggingFaceTB/SmolLM2-360M-Instruct",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "C10 Qwen/Qwen3-0.6B",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "C11 meta-llama/Llama-Guard-3-1B",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "C12 ibm-granite/granite-guardian-3.0-2b",
+          "license": true,
+          "ok": true,
+          "urls": 3,
+          "with_access_date": 3
+        }
+      ],
+      "checks": {
+        "candidate_ok_count": 12,
+        "candidates": 12,
+        "dated_urls": 25,
+        "min_candidates": 6,
+        "per_candidate_license": false,
+        "per_candidate_urls": false,
+        "primary_sources": 25,
+        "recommendation_range": [
+          1,
+          12
+        ],
+        "recommendations": 3,
+        "sections": true,
+        "total_urls": 25,
+        "unverified_nonempty": true
+      },
+      "ok": true,
+      "problems": [],
+      "profile": "reward",
+      "report": "docs\\research\\2026-12-02-reward-scorers.md",
+      "tool": "check_research"
+    },
+    "elapsed_s": 0.27,
+    "exit": 0,
+    "pass": true
+  },
+  "C4": {
+    "check": "C4",
+    "detail": {
+      "candidates": [
+        {
+          "candidate": "BAAI/bge-m3",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "intfloat/multilingual-e5-large-instruct",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "intfloat/multilingual-e5-small",
+          "license": true,
+          "ok": true,
+          "urls": 3,
+          "with_access_date": 3
+        },
+        {
+          "candidate": "Qwen/Qwen3-Embedding-0.6B",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "jinaai/jina-embeddings-v3",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "embed-multilingual-v3.0 (Cohere)",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "text-embedding-3-large (OpenAI)",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "gemini-embedding-001 (Google)",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "paraphrase-multilingual-mpnet-base-v2",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        }
+      ],
+      "checks": {
+        "candidate_ok_count": 9,
+        "candidates": 9,
+        "dated_urls": 18,
+        "min_candidates": 6,
+        "per_candidate_license": true,
+        "per_candidate_urls": false,
+        "primary_sources": 18,
+        "recommendation_range": [
+          1,
+          12
+        ],
+        "recommendations": 3,
+        "sections": true,
+        "total_urls": 18,
+        "unverified_nonempty": true
+      },
+      "ok": true,
+      "problems": [],
+      "profile": "embedding-general",
+      "report": "docs\\research\\2026-12-02-embedding-general.md",
+      "tool": "check_research"
+    },
+    "elapsed_s": 0.19,
+    "exit": 0,
+    "pass": true
+  },
+  "C5": {
+    "check": "C5",
+    "detail": {
+      "candidates": [
+        {
+          "candidate": "nlpai-lab/KURE-v1",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "dragonkue/BGE-m3-ko",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "BAAI/bge-m3",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "nlpai-lab/KoE5",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "intfloat/multilingual-e5-small",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "jhgan/ko-sroberta-multitask",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "jinaai/jina-embeddings-v3",
+          "license": true,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        }
+      ],
+      "checks": {
+        "candidate_ok_count": 8,
+        "candidates": 8,
+        "dated_urls": 20,
+        "min_candidates": 6,
+        "per_candidate_license": true,
+        "per_candidate_urls": false,
+        "primary_sources": 20,
+        "recommendation_range": [
+          1,
+          12
+        ],
+        "recommendations": 3,
+        "sections": true,
+        "total_urls": 20,
+        "unverified_nonempty": true
+      },
+      "ok": true,
+      "problems": [],
+      "profile": "embedding-ko",
+      "report": "docs\\research\\2026-12-02-embedding-ko-light.md",
+      "tool": "check_research"
+    },
+    "elapsed_s": 0.25,
+    "exit": 0,
+    "pass": true
+  },
+  "C6": {
+    "check": "C6",
+    "detail": {
+      "candidates": [
+        {
+          "candidate": "A. FTS5 trigram 단독",
+          "license": false,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "B. FTS5 unicode61 + prefix",
+          "license": false,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "C. sqlite-vec 단독",
+          "license": false,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        },
+        {
+          "candidate": "D. A+B+C + RRF",
+          "license": false,
+          "ok": true,
+          "urls": 3,
+          "with_access_date": 3
+        },
+        {
+          "candidate": "E. 외부 ANN(Qdrant/LanceDB/FAISS/pgvector)",
+          "license": false,
+          "ok": true,
+          "urls": 2,
+          "with_access_date": 2
+        }
+      ],
+      "checks": {
+        "candidate_ok_count": 5,
+        "candidates": 5,
+        "dated_urls": 8,
+        "min_candidates": 1,
+        "per_candidate_license": false,
+        "per_candidate_urls": false,
+        "primary_sources": 8,
+        "recommendation_range": [
+          1,
+          12
+        ],
+        "recommendations": 2,
+        "sections": true,
+        "total_urls": 8,
+        "unverified_nonempty": true
+      },
+      "ok": true,
+      "problems": [],
+      "profile": "retrieval",
+      "report": "docs\\research\\2026-12-02-retrieval-stack.md",
+      "tool": "check_research"
+    },
+    "elapsed_s": 0.19,
+    "exit": 0,
+    "pass": true
+  },
+  "C7": {
+    "check": "C7",
+    "detail": {
+      "candidates": [
+        {
+          "candidate": "Python 3.12 + uvicorn/HTTP + onnxruntime + sqlite3",
+          "license": false,
+          "ok": true,
+          "urls": 0,
+          "with_access_date": 0
+        },
+        {
+          "candidate": "Bun 1.4.x + Bun.serve + bun:sqlite + onnxruntime-node",
+          "license": false,
+          "ok": true,
+          "urls": 0,
+          "with_access_date": 0
+        },
+        {
+          "candidate": "Bun/Node 플러그인 + Python 서비스(HTTP)",
+          "license": false,
+          "ok": true,
+          "urls": 0,
+          "with_access_date": 0
+        },
+        {
+          "candidate": "C++/C# ONNX Runtime 네이티브 서비스",
+          "license": false,
+          "ok": true,
+          "urls": 0,
+          "with_access_date": 0
+        }
+      ],
+      "checks": {
+        "candidate_ok_count": 4,
+        "candidates": 4,
+        "dated_urls": 24,
+        "min_candidates": 1,
+        "per_candidate_license": false,
+        "per_candidate_urls": false,
+        "primary_sources": 25,
+        "recommendation_range": [
+          1,
+          12
+        ],
+        "recommendations": 10,
+        "sections": true,
+        "total_urls": 25,
+        "unverified_nonempty": true
+      },
+      "ok": true,
+      "problems": [],
+      "profile": "runtime",
+      "report": "docs\\research\\2026-12-02-runtime-service.md",
+      "tool": "check_research"
+    },
+    "elapsed_s": 0.89,
+    "exit": 0,
+    "pass": true
+  },
+  "C8": {
+    "check": "C8",
+    "detail": {
+      "candidates": [
+        {
+          "candidate": "도구 실행 전 차단 게이트",
+          "license": false,
+          "ok": true,
+          "urls": 0,
+          "with_access_date": 0
+        },
+        {
+          "candidate": "선언적 권한·정책",
+          "license": false,
+          "ok": true,
+          "urls": 0,
+          "with_access_date": 0
+        },
+        {
+          "candidate": "신원 게이트",
+          "license": false,
+          "ok": true,
+          "urls": 0,
+          "with_access_date": 0
+        },
+        {
+          "candidate": "데이터 신뢰 경계",
+          "license": false,
+          "ok": true,
+          "urls": 0,
+          "with_access_date": 0
+        },
+        {
+          "candidate": "출력 스캔",
+          "license": false,
+          "ok": true,
+          "urls": 0,
+          "with_access_date": 0
+        },
+        {
+          "candidate": "저장소 격리",
+          "license": false,
+          "ok": true,
+          "urls": 0,
+          "with_access_date": 0
+        },
+        {
+          "candidate": "2.x 훅 이행",
+          "license": false,
+          "ok": true,
+          "urls": 0,
+          "with_access_date": 0
+        }
+      ],
+      "checks": {
+        "candidate_ok_count": 7,
+        "candidates": 7,
+        "dated_urls": 4,
+        "min_candidates": 1,
+        "per_candidate_license": false,
+        "per_candidate_urls": false,
+        "primary_sources": 8,
+        "recommendation_range": [
+          1,
+          12
+        ],
+        "recommendations": 12,
+        "sections": true,
+        "total_urls": 8,
+        "unverified_nonempty": true
+      },
+      "ok": true,
+      "problems": [],
+      "profile": "security",
+      "report": "docs\\research\\2026-12-02-hooks-security.md",
+      "tool": "check_research"
+    },
+    "elapsed_s": 2.42,
+    "exit": 0,
+    "pass": true
+  },
+  "C9": {
+    "check": "C9",
+    "detail": {
+      "checks": {
+        "conflicts": 0,
+        "expected_reports": null,
+        "models": 63,
+        "occurrences": 66,
+        "reports": 8
+      },
+      "conflicts": [],
+      "dir": "docs\\research",
+      "ok": true,
+      "problems": [],
+      "tool": "check_matrix"
+    },
+    "elapsed_s": 0.47,
+    "exit": 0,
+    "pass": true
+  }
+}

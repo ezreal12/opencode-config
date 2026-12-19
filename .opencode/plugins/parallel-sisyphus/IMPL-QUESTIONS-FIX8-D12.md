@@ -1,0 +1,9 @@
+# IMPL-QUESTIONS-FIX8-D12
+
+Open points found while extending d1.mjs / d2.mjs (fix pass 8). None needs a change in common.mjs. Items 1 and 2 are checker (e2e/checks*.mjs) matters; item 3 is a plugin gap.
+
+1. checks.mjs I1 rule (c), line ~346-358. A `control.queued` record with `via: "cascade"` (stop below the target) carries the supervisor's own fixed sentence ("Stop as soon as it is safe: ..."), not a caller text. The rule takes it for a spread caller text and reports "text of stop #N reached <session> which is not the direct child" when the same sentence is stored in two sessions (g1 and g2 each got the cascade stop). D1 step S5 works around it by swallowing the grandchildren's stop prompts (evidence = probe log). Suggested checker fix: skip records with `via === "cascade"` in (c).
+2. checks I6 / I17 flag a really deleted session (DB row gone: cost 0, control text "never shows"). D1 step K8 therefore uses a prompt that keeps failing (runtime.prompt throws, logged as swallowed) instead of DELETE /session. If the lead wants the deleted-session path proven, the checker needs to treat `deletedSids` as explained in I6 and I17.
+3. core.mjs:1623 ctlRetransmit drops the resume entry of a deleted session silently (no control.unreachable, no signal). Probably intended, but the checklist K8 text says a delivery failure gives control.unreachable. Not tested by a driver step (see 2).
+4. tools.mjs errorLine (line ~159) drops `res.remaining`: the `[still_paused]` output does not tell the count of entries left (design 5.24.12 item 8 / design line 1074: "still_paused tells the number of entries"). The core result has `remaining`. D2 step K10 keeps this check honest: it FAILS (1 of 154).
+5. ask_unanswered at the END of a child (child reports done with an open ask): core.mjs:2117-2121 endAttempt drops the askto timer, no ask_unanswered. The checklist N4 text only requires the ask_timeout path (proved). Say if the end-of-child case is also wanted.

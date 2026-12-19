@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# make-no-mistakes OS-level backstop (spec R9). Install into a TARGET repo via:
+#   install.sh --with-git-hooks   (wires core.hooksPath)
+# Refuses a commit unless the run's EFFECTIVE verdict is DONE — validating the whole hash-chained
+# log, not just the last row, so a forged/laundered DONE (append after GAMING, or a raw echo) is
+# rejected here too. Self-contained (no dependency on the installed skill) — it is the last,
+# agent-independent line of defense. Honest boundary: still bypassable via `git commit --no-verify`
+# or MNM_OVERRIDE; strict mode (sandbox) is the answer for untrusted contexts.
+set -eu
+VERDICT="${MNM_DIR:-.mnm}/verdict.log"
+if [ -n "${MNM_OVERRIDE:-}" ]; then printf 'mnm: commit override — reason: %s\n' "$MNM_OVERRIDE" >&2; exit 0; fi
+[ -f "$VERDICT" ] || exit 0   # no mnm run here -> nothing to enforce
+
+state="$(python3 - "$VERDICT" <<'PY'
+import json,sys,hashlib
+def canon(d): return json.dumps({k:v for k,v in d.items() if k!="chain"},sort_keys=True)
+try: rows=[json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+except Exception: print("INTEGRITY-COMPROMISED"); sys.exit()
+prev="GENESIS"; integrity=False; gaming=set(); bti={}; last=None; last_task=None
+for r in rows:
+    if r.get("chain")!=hashlib.sha256((prev+canon(r)).encode()).hexdigest(): print("INTEGRITY-COMPROMISED"); sys.exit()
+    prev=r["chain"]
+    if r.get("kind")=="gate": bti.setdefault((r.get("task_id"),r.get("iteration")),[]).append((r.get("gate"),r.get("gate_verdict")))
+    elif r.get("kind")=="terminal":
+        last=r.get("terminal_state"); last_task=r.get("task_id")
+        if last=="INTEGRITY-COMPROMISED": integrity=True                 # repo-wide
+        elif last=="GAMING-DETECTED": gaming.add(r.get("task_id"))       # scoped to the cheating task
+if integrity: print("INTEGRITY-COMPROMISED")
+elif last=="GAMING-DETECTED" or (last=="DONE" and last_task in gaming): print("GAMING-DETECTED")
+elif last=="DONE":
+    its=[i for (t,i) in bti if t==last_task and i is not None]; g=bti.get((last_task,max(its)),[]) if its else []
+    verds=[v for _,v in g]; passed={n for n,v in g if v=="PASS"}
+    print("DONE" if (verds and "FAIL" not in verds and "PASS" in verds and "verify" in passed) else "FORGED-DONE")  # task-scoped poison + independent verify, matches verdict_state.py
+else: print(last or "NONE")
+PY
+)"
+if [ "$state" != "DONE" ]; then
+  printf 'mnm: commit blocked — effective verdict is %s, not DONE.\n' "$state" >&2
+  printf '     (whole hash-chained log validated; a forged or laundered DONE is rejected here.)\n' >&2
+  printf '     Finish the run, or override: MNM_OVERRIDE="<reason>" git commit ...\n' >&2
+  exit 1
+fi

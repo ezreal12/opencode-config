@@ -1,0 +1,319 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "agent": {
+    "plan": {
+      "prompt": "{{args}}"
+    },
+    // ste100-sisyphus (2026-10-13 신규) — Sisyphus 와 동급 primary agent.
+    // 차이점: 모든 답변을 ASD-STE100 Issue 9 의 Writing Rules + Dictionary 의 일반 원칙으로 작성.
+    // 한국어 출력. Sisyphus 가 모드/오케스트레이션을 담당한다면,
+    // ste100-sisyphus 는 출력 스타일만 다른 동일 등급의 peer 다.
+    // 호출: opencode run --agent ste100-sisyphus '질문' 또는 TUI Tab -> ste100-sisyphus 선택.
+"ste100-sisyphus": {
+      "mode": "primary",
+      "prompt": "{file:./.opencode/agents/ste100-sisyphus.md}",
+      "permission": {
+        "*": "allow",
+        "doom_loop": "ask"
+      }
+    },
+    "build": {
+      // 2026-11-02: omO re-registers native build as OpenCode-Builder.
+      // Set the base permission here so the default primary can delegate.
+      "permission": {
+        "task": "allow",
+        "call_omo_agent": "allow"
+      }
+    },
+  },
+  "provider": {
+    "MiniMax": {
+      "npm": "@ai-sdk/anthropic",
+      "name": "MiniMax (Anthropic-compatible)",
+      "options": {
+        "baseURL": "https://api.minimax.io/anthropic/v1",
+        "apiKey": "{env:MINIMAX_API_KEY}"
+      },
+      "models": {
+        "MiniMax-M3.1-Flash": {
+          "name": "MiniMax M3.1 Flash",
+          // M3.1 은 thinking 을 끌 수 없다 (HTTP 400). 대신 5단계 강도만 있다.
+          // 이 항목이 있어야 서버가 effort 변형 5개를 발행한다.
+          // (opencode 1.19.3 이상. packages/core/src/v1/config/provider.ts)
+          "reasoning": true,
+          "reasoning_options": [
+            { "type": "effort", "values": ["low", "medium", "high", "xhigh", "max"] }
+          ],
+          "limit": {
+            "context": 1000000,
+            "output": 131072
+          },
+          "modalities": {
+            "input": ["text", "image", "video"],
+            "output": ["text"]
+          }
+        },
+        "MiniMax-M3": {
+          "name": "MiniMax M3",
+          "limit": {
+            "context": 1000000,
+            "output": 524288
+          },
+          "modalities": {
+            "input": ["text", "image", "video"],
+            "output": ["text"]
+          }
+        },
+        "MiniMax-M2.7": {
+          "name": "MiniMax M2.7",
+          "limit": {
+            "context": 204800,
+            "output": 196608
+          },
+          "modalities": {
+            "input": ["text"],
+            "output": ["text"]
+          }
+        },
+        "MiniMax-M2.7-highspeed": {
+          "name": "MiniMax M2.7 Highspeed",
+          "limit": {
+            "context": 204800,
+            "output": 196608
+          },
+          "modalities": {
+            "input": ["text"],
+            "output": ["text"]
+          }
+        },
+        "MiniMax-M2.1": {
+          "name": "MiniMax M2.1",
+          "limit": {
+            "context": 204800,
+            "output": 131072
+          },
+          "modalities": {
+            "input": ["text"],
+            "output": ["text"]
+          }
+        },
+        "MiniMax-M2": {
+          "name": "MiniMax M2",
+          "limit": {
+            "context": 204800,
+            "output": 128000
+          },
+          "modalities": {
+            "input": ["text"],
+            "output": ["text"]
+          }
+        }
+      }
+    }
+,
+    // MiniMax Token Plan (minimax.io) = OpenCode 내장 프로바이더 id `minimax-coding-plan`.
+    // models.dev 의 이 프로바이더 항목에 DeepSeek-Flash 가 없어서 직접 선언한다 (2026-12-15).
+    // npm 과 baseURL 은 레지스트리가 주므로 models 만 쓴다.
+    "minimax-coding-plan": {
+      "models": {
+        "DeepSeek-Flash": {
+          "name": "DeepSeek V4.1 Flash 1214",
+          // 문서 표기: 컨텍스트 1M, 출력 Max 384K (384 x 1024).
+          "limit": {
+            "context": 1000000,
+            "output": 393216
+          }
+        }
+      }
+    }
+  },
+  "plugin": [
+    // oh-my-openagent 버전 핀 = v5 stable (5.1.10). 2026-10-03 결정:
+    // - npm dist-tags.latest 가 v5.1.10 로 이동 (5.1.7 컷오버 후 2개 patch release)
+    // - v4.19.4 는 더 이상 @latest 아님. AGENTS.md §2 의 "v4 stable 고정" 정책 무효화됨
+    // - v5.1.7 -> 5.1.10 patch release update (5.1.10 = bug fix + minor features)
+    // - @beta (5.1.0) / @next (4.5.12) 는 정식 stable 아님. 사용 금지
+    // 이슈 회피는 AGENTS.md §2 의 3중 조합 (default_agent: "OpenCode-Builder" + sisyphus_agent.default_builder_enabled: true + agent_order) 으로 처리
+    // 2026-09-09 검증된 회귀 (v5.0.0-beta.49 에서 native build 강등) 가 5.1.10 에서도 fix 미확인 — 3중 조합 유지 필수
+    // 격리 검증 (feat/omo-upgrade-2026-10-01 브랜치) 통과 후 main 머지. 5.1.10 update는 2026-10-03 별도 commit.
+    // 참고: omO 가 .opencode/plugins/ 의 5개 plugin 과는 별개로 로드됨. Behavior Constraints Plugin (2026-09-19 추가) 과는 독립.
+    //       Pain Point 1-6 강제 (과잉 사고 / 어려운 단어 / 장황 / 과잉 정리 / scope creep / 아부형 응답)
+    "oh-my-openagent@5.1.10",
+    ".opencode/plugins/outlines-tools.js",
+    ".opencode/plugins/instructor-tools.js",
+    ".opencode/plugins/guardrails-validator.js",
+    ".opencode/plugins/sycophancy-defense.js",
+    // bash-timeout-guard (2026-11-11 추가) — timeout 없는 bash 호출을 실행 전에 차단. AGENTS.md §10 강제.
+    // 명시 등록하지 않는다: OpenCode 가 <configDir>/.opencode/plugins/*.js 를 자동 스캔한다.
+    // (전역 config 기준 상대경로 .opencode/plugins/bash-timeout-guard.js 는 dangling spec 이 된다.)
+    // obra/superpowers (2026-10-21 추가) — MIT. 개발 방법론 스킬 15개.
+    // plugin 이 config.skills.paths 에 스킬 디렉토리를 주입해 자동 등록한다.
+    // 버전 핀 필수 (태그 형식). 설치: .\scripts\install-superpowers.ps1
+    // 도구 매핑 오버라이드: .opencode/instructions/superpowers-tool-mapping.md
+    "superpowers@git+https://github.com/obra/superpowers.git#v7.0.0",
+    // mnm-force (L1 OpenCode plugin) was removed 2026-10-04. mnm enforcement is now reached via omO's claude_code.hooks bridge reading ~/.claude/settings.json (L4). See AGENTS.md §14.
+  ],
+  // omO Claude-Code compatibility (2026-09-19). Bridges Claude-Code-style hooks:
+  // - claude_code.hooks: true    -> hooks in ~/.claude/settings.json fire at OpenCode lifecycle events (mnm L4)
+  // - claude_code.mcp/skills/etc: load from ~/.claude/ (omO merges into OpenCode)
+  // Option T5 project hooks (.opencode/hooks-t5/ + .claude/settings.json.template) were removed 2026-11-10.
+  "claude_code": {
+    "mcp": true,
+    "commands": true,
+    "skills": true,
+    "agents": true,
+    "hooks": true
+  },
+  "lsp": {},
+  // Playwright MCP ??browser automation, screenshots, vision, PDF, devtools.
+  // Headed mode (default). Persistent profile at %AppData%\Local\ms-playwright\.
+  // Pinned to @playwright/mcp@0.0.80 (npm dist-tag latest, 2026-09-04).
+  // Do NOT use @latest ??version pin prevents breaking updates.
+  // To upgrade: `npm view @playwright/mcp version`, then bump below.
+  // === MCP Servers (1) Playwright (cross-browser UI automation, vision, PDF)
+// ===             (2) chrome-devtools (Chrome DevTools for agents — Performance, Network, Console, Heap)
+// === Playwright: headed default. Persistent profile at %AppData%\Local\ms-playwright\.
+// === Pinned to @playwright/mcp@0.0.80 (2026-09-04 latest). Upgrade: `npm view @playwright/mcp version`.
+// === chrome-devtools-mcp: Google 공식 (ChromeDevTools/chrome-devtools-mcp, Apache-2.0).
+// === - 1.10.1 핀 (2026-09-23 latest, weekly 3.2M DL). @latest 사용 금지 — 버전 핀 필수.
+// === - Headed default + persistent profile (Playwright 정책과 일치).
+// === - 프로필 경로 플래그는 두지 않는다: Windows 전용 절대경로가 Linux 에서 해석되지 않는다.
+// === - Stable channel 한정 (Firefox/Safari/WebKit 미지원 — cross-browser는 Playwright 담당).
+// === - --no-usage-statistics: 사용 통계 opt-out (CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS=1 env 권장).
+// === Upgrade 절차: `npm view chrome-devtools-mcp version` → command 배열 갱신 → AGENTS.md §2 MCP + README 갱신.
+"mcp": {
+"playwright": {
+"type": "local",
+"command": ["npx", "@playwright/mcp@0.0.80", "--caps", "vision,pdf,devtools"],
+"enabled": true,
+"timeout": 30000
+},
+"chrome-devtools": {
+"type": "local",
+"command": [
+"npx",
+"chrome-devtools-mcp@1.10.1",
+"--no-usage-statistics"
+],
+"enabled": true,
+"timeout": 60000
+},
+"markmap": {
+"type": "local",
+// 0.2.0 은 bin(markmap-mcp-server)을 노출하므로 npx 로 띄운다.
+// 절대경로와 cwd 가 없어 PC 마다 사용자 이름이 달라도 그대로 동작한다.
+// MARKMAP_DIR 은 생략한다 (서버 기본값 ~/.markmap-mcp).
+// MARKMAP_QUALITY 는 0.2.0 에 존재하지 않는 env 라 넣지 않는다.
+"command": ["npx", "-y", "@jinzcdev/markmap-mcp-server@0.2.0"],
+"environment": {
+"MARKMAP_OPEN": "never",
+"MARKMAP_RETURN_MODE": "path"
+},
+"enabled": true,
+"timeout": 120000
+},
+// graphify - 코드베이스를 knowledge graph 로 만들어 query 한다 (Graphify-Labs/graphify, Apache-2.0).
+// 설치: .\scripts\install-graphify.ps1 (uv tool, graphifyy[mcp] 핀 고정). PATH 의 graphify-mcp 를 띄운다.
+// 기본 graph 경로는 <cwd>/graphify-out/graph.json 이다. 그래프가 없어도 서버는 뜨고
+// tool 호출 시 project_path 를 요구한다 (graphify/serve.py 의 pure multi-project 경로).
+// 그래프 생성: graphify extract . --code-only  (문서/PDF/이미지 시맨틱 추출은 쓰지 않는다)
+// LLM OFF: GRAPHIFY_BACKEND=none 이면 provider 선택도 API key 탐색도 하지 않는다 (llm.py:2234-2238).
+"graphify": {
+"type": "local",
+"command": ["graphify-mcp"],
+"environment": {
+"GRAPHIFY_BACKEND": "none"
+},
+"enabled": true,
+"timeout": 180000
+},
+// tokensave - 코드베이스를 tree-sitter 로 파싱한 로컬 semantic knowledge graph 를 MCP 로 노출한다
+// (tokensave-dev/tokensave-cli, MIT, Rust). 검색/콜그래프/임팩트 분석을 grep+read 대신 한 번의 query 로 끝내 토큰을 아낀다.
+// 설치: .\scripts\install-tokensave.ps1 (Windows 는 prebuilt zip, 체크섬 검증, PATH 등록). PATH 의 tokensave 를 띄운다.
+// Windows 배포 자산이 v7.17.3 까지만 나온다 - installer 기본 핀도 7.17.3 이다 (mac/linux 도 동일 핀).
+// 인덱스는 프로젝트마다 .tokensave/ 에 생기고, auto_init=true 라 serve 가 git repo 를 자동 초기화한다.
+// 도구는 기본 11개 core + tokensave_more 로 노출된다 (전체는 config.toml 의 tools=full). 100% 로컬, API key 없음.
+"tokensave": {
+"type": "local",
+"command": ["tokensave", "serve"],
+"environment": {
+"TOKENSAVE_TELEMETRY": "off"
+},
+"enabled": true,
+"timeout": 120000
+},
+// opendeepwiki - self-hosted AI repository knowledge base + MCP server (AIDotNet/OpenDeepWiki, MIT).
+// 설치: .\scripts\install-opendeepwiki.ps1 (git clone 고정 태그 v2.0.6 -> ~/.opendeepwiki).
+// 서버 기동: cd ~/.opendeepwiki; docker compose -f compose.opencode.yaml up -d --build (backend 18081, web 8090).
+// MCP: http://localhost:18081/api/mcp  (repo-scoped: /api/mcp/{owner}/{repo}).
+// enabled=false: 서버를 띄우기 전에는 연결을 시도하지 않는다. 기동 후 true 로 바꾸고 scripts\deploy-all.ps1 -Only global-config 실행.
+"opendeepwiki": {
+"type": "remote",
+"url": "http://localhost:18081/api/mcp",
+"enabled": false,
+"timeout": 120000
+}
+},
+  // Added subagent/permission config for handover 2026-08-27-skill-research phase 1
+  "subagent_depth": 2,
+  // default_agent: native OpenCode 'build' (no Sisyphus). Sisyphus ?�체??.omo/omo.jsonc??sisyphus_agent 블록?�로 보존 (@sisyphus, ultrawork: �?명시 ?�출 가??. omO issue #3900 ?�피 (reorderAgentsByPriority가 default_agent�?무시?�고 Sisyphus�?1?�위�?강제?�는 버그).
+
+  "default_agent": "OpenCode-Builder",
+  // 2026-12-17: 파일 스냅샷 비활성화. 스냅샷은 매 assistant 단계마다 별도 git 저장소로
+  // 워크트리를 스캔하는데, pnpm 정션 순환/대용량 작업 트리에서 git 이 멈추면 스냅샷 잠금이
+  // 풀리지 않아 해당 프로젝트의 세션 응답이 멈춘다. 되돌리기·메시지별 파일 복원은 사용하지 않는다.
+  "snapshot": false,
+  "instructions": [
+    "AGENTS.md",
+    ".opencode/instructions/sycophancy-prevention.md",
+    ".opencode/instructions/superpowers-tool-mapping.md",
+    // 설치/업데이트 요청을 단일 경로(scripts/deploy-all.ps1)로 강제한다.
+    ".opencode/instructions/deploy-discipline.md"
+  ],
+  "compaction": {
+    "auto": true,
+    "prune": false,
+    "reserved": 10000
+  },
+  "permission": {
+    "bash": {
+      "*": "ask",
+      "git status*": "allow",
+      "git diff*": "allow",
+      "git log*": "allow",
+      "npm test*": "allow",
+      "npm run lint*": "allow",
+      "npm run typecheck*": "allow",
+      "bun test*": "allow",
+      "bun run typecheck*": "allow"
+    },
+    "edit": {
+      "*": "ask",
+      ".opencode/skills/**": "allow",
+      ".opencode/agents/**": "allow",
+      ".opencode/state/**": "allow",
+      ".opencode/plugins/**": "allow",
+      ".opencode/instructions/**": "allow",
+      "README.md": "allow",
+      "opencode.jsonc": "ask",
+      "AGENTS.md": "ask"
+    },
+    "skill": {
+      "*": "allow",
+      "internal-*": "deny",
+      "experimental-*": "ask"
+    },
+"task": {
+      "*": "deny",
+      "verifier": "allow",
+      "research-coordinator": "allow",
+      "general": "allow",
+      "explore": "allow",
+      "ste100-sisyphus": "allow",
+      "sisyphus-junior": "allow"
+    },
+    "call_omo_agent": {
+      "*": "allow"
+    }
+  }
+}

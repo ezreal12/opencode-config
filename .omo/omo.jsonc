@@ -1,0 +1,88 @@
+{
+  "[opencode]": {
+    "$schema": "https://raw.githubusercontent.com/code-yeongyu/oh-my-openagent/dev/assets/omo.schema.json",
+    "agents": {
+      "sisyphus": { "model": "opencode-go/deepseek-v4.1-flash" },
+      "sisyphus-junior": { "model": "opencode-go/deepseek-v4.1-flash" },
+      "prometheus": { "model": "opencode-go/deepseek-v4.1-flash" },
+      "atlas": { "model": "opencode-go/deepseek-v4.1-flash" },
+      "metis": { "model": "opencode-go/deepseek-v4.1-flash" },
+      "oracle": { "model": "opencode-go/deepseek-v4.1-flash" },
+      "momus": { "model": "opencode-go/deepseek-v4.1-flash" },
+      "librarian": { "model": "opencode-go/deepseek-v4.1-flash" },
+      "explore": { "model": "opencode-go/deepseek-v4.1-flash" },
+      "multimodal-looker": { "model": "opencode-go/deepseek-v4.1-flash" }
+    },
+    "categories": {
+      "visual-engineering": { "model": "opencode-go/deepseek-v4.1-flash" },
+      "ultrabrain": { "model": "opencode-go/deepseek-v4.1-flash" },
+      "deep": { "model": "opencode-go/deepseek-v4.1-flash" },
+      "artistry": { "model": "opencode-go/deepseek-v4.1-flash" },
+      "quick": { "model": "opencode-go/deepseek-v4.1-flash" },
+      "unspecified-low": { "model": "opencode-go/deepseek-v4.1-flash" },
+      "unspecified-high": { "model": "opencode-go/deepseek-v4.1-flash" },
+      "writing": { "model": "opencode-go/deepseek-v4.1-flash" }
+    },
+    "disabled_agents": [
+      "hephaestus"
+    ],
+"agent_order": [
+      "build",
+      "plan",
+      "sisyphus",
+      "prometheus",
+      "ste100-sisyphus"
+    ],
+    "sisyphus_agent": {
+      "disabled": false,
+      "default_builder_enabled": true,
+      "planner_enabled": true,
+      "replace_plan": false
+    },
+    "team_mode": {
+      "enabled": true,
+      "tmux_visualization": true,
+      "max_parallel_members": 4,
+      "max_members": 8,
+      "max_messages_per_run": 10000,
+      "max_wall_clock_minutes": 120,
+      "max_member_turns": 500,
+      "message_payload_max_bytes": 32768,
+      "recipient_unread_max_bytes": 262144,
+      "mailbox_poll_interval_ms": 3000
+    },
+    "hashline_edit": true,
+    "comment_checker": {},
+    "telemetry": false,
+    "auto_update": true,
+    "tmux": {
+      "enabled": true,
+      "layout": "main-vertical",
+      "main_pane_size": 60,
+      "main_pane_min_width": 120,
+      "agent_pane_min_width": 40,
+      "isolation": "inline"
+    },
+    "git_master": {
+      "commit_footer": false,
+      "include_co_authored_by": false,
+      "git_env_prefix": ""
+    },
+    "background_task": {
+      "staleTimeoutMs": 2700000,
+      "maxLiveDescendantsPerRoot": 64
+    },
+    "goal": {
+      "enabled": true,
+      "auto_start": false,
+      "default_max_iterations": 10
+    }
+  },
+
+  "profiles": {},
+
+  "_migrations": [
+    "2026-08-reasoning-unification",
+    "2026-09-category-deep-split"
+  ],
+}

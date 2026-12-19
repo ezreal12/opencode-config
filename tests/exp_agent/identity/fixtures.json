@@ -1,0 +1,59 @@
+[
+  {
+    "name": "base_build",
+    "expect_ours": false,
+    "env": {
+      "chat_message": {
+        "input": { "agent": "build" },
+        "output": { "message": { "agent": "build" } }
+      },
+      "chat_params": { "input": { "agent": ["title", "build"] } },
+      "session_created": { "event": { "properties": { "agent": null } } }
+    }
+  },
+  {
+    "name": "our_agent",
+    "expect_ours": true,
+    "env": {
+      "chat_message": {
+        "input": { "agent": "exp-system-agent" },
+        "output": { "message": { "agent": "exp-system-agent" } }
+      },
+      "chat_params": { "input": { "agent": ["title", "exp-system-agent"] } },
+      "session_created": { "event": { "properties": { "agent": null } } }
+    }
+  },
+  {
+    "name": "title",
+    "expect_ours": false,
+    "env": {
+      "chat_message": null,
+      "chat_params": { "input": { "agent": "title" } },
+      "session_created": { "event": { "properties": { "agent": null } } }
+    }
+  },
+  {
+    "name": "subagent",
+    "expect_ours": false,
+    "env": {
+      "chat_message": {
+        "input": { "agent": "explore" },
+        "output": { "message": { "agent": "explore" } }
+      },
+      "chat_params": { "input": { "agent": ["explore"] } },
+      "session_created": { "event": { "properties": { "agent": null } } }
+    }
+  },
+  {
+    "name": "tui",
+    "expect_ours": false,
+    "env": {
+      "chat_message": {
+        "input": { "agent": null },
+        "output": { "message": { "agent": "build" } }
+      },
+      "chat_params": { "input": { "agent": ["title", "build"] } },
+      "session_created": { "event": { "properties": { "agent": null } } }
+    }
+  }
+]

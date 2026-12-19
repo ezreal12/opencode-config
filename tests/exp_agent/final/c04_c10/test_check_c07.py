@@ -1,0 +1,58 @@
+"""C07 final tests: review-queue wrapper (candidate 0, approve active, audit).
+
+Each test runs ``scripts/exp_agent/final/check_c07.py`` as a subprocess and
+asserts on the emitted JSON. No test writes a verdict file.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[4]
+CHECKER = ROOT / "scripts" / "exp_agent" / "final" / "check_c07.py"
+WRAPPED = ROOT / "scripts" / "exp_agent" / "check_c04.py"
+VERIFY = ROOT / ".opencode" / "state" / "verifier-team-exp-agent-v2" / "verify-07.md"
+
+
+def _run() -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(CHECKER)],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=180,
+        check=False,
+    )
+
+
+def test_dependencies_exist() -> None:
+    assert CHECKER.is_file()
+    assert WRAPPED.is_file()
+    assert VERIFY.is_file()
+
+
+def test_c07_final_passes() -> None:
+    run = _run()
+    assert run.returncode == 0, run.stderr or run.stdout
+    report = json.loads(run.stdout)
+    assert report["checker"] == "c07-review-final"
+    assert report["status"] == "passed"
+    assert report["pass"] is True
+    assert "problems" not in report
+
+
+def test_c07_review_contract() -> None:
+    run = _run()
+    assert run.returncode == 0, run.stderr or run.stdout
+    checks = json.loads(run.stdout)["checks"]
+    assert checks["candidate_zero"] is True
+    assert checks["active_one"] is True
+    assert checks["approved_injected"] is True
+    assert checks["audit_recorded"] is True
+    assert checks["retire_logged"] is True
+    assert all(checks.values())
