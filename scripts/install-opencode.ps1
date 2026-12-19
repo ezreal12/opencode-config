@@ -77,7 +77,7 @@ $ForkBranch       = "main"
 $ForkBaseVersion  = "1.19.4"
 $RequiredBunVersion = "1.4.4"
 $ForkChannel      = "minimax"
-$ForkVersion      = "1.19.4+minimax.3"
+$ForkVersion      = "1.19.4+minimax.4"
 $OfficialVersion  = "1.19.4"
 $UserBinDir       = ".opencode\bin"
 

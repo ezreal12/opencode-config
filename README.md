@@ -80,7 +80,7 @@ A new PC needs these **before** running any OpenCode command:
 | **npm** | ≥ 9 (bundled with Node) | OpenCode install + plugin install | (comes with Node) |
 | **Bun** | ≥ 1.4.0 (fork 빌드는 1.4.4+) | Required by omO installer (`bunx`); fork 빌드 wrapper 는 `bun@^1.4.4` 요구 | `irm bun.sh/install.ps1 \| iex` (Win) / `curl -fsSL https://bun.sh/install \| bash` (macOS/Linux) |
 | **Git** | any recent | Clone this repo | https://git-scm.com/ |
-| **OpenCode CLI** | fork `1.19.4+minimax.3` (base 1.19.4, 내장 Bun 1.4.4) | The actual tool | `.\scripts\install-opencode.ps1` (see below) |
+| **OpenCode CLI** | fork `1.19.4+minimax.4` (base 1.19.4, 내장 Bun 1.4.4) | The actual tool | `.\scripts\install-opencode.ps1` (see below) |
 | **PowerShell** | 5.1+ (Windows) or PowerShell 7+ (cross-platform) | This README's commands target PowerShell | Windows: pre-installed / macOS+Linux: `brew install powershell` or `apt install powershell` |
 | **tmux** (선택) | any (Windows: 3.6a-win32.x / Linux: 3.x / macOS: 3.x) | omO Team Mode `tmux_visualization` 사용 시 필요. 미설치 시 team_mode 자체는 정상, pane 시각화만 skip | Windows: `winget install arndawg.tmux-windows` / Linux: `apt install tmux` / macOS: `brew install tmux` |
 | **ripgrep** (`rg`) | any recent | **Windows 필수** — 검증 명령 `rg` 와 병렬 검증(Parallel-Sisyphus worker)이 쓴다 | `.\scripts\install-ripgrep.ps1` (winget `BurntSushi.ripgrep.MSVC`) |
@@ -91,7 +91,7 @@ node --version        # v18+
 npm --version         # 9+
 bun --version        # 1.4.0+ (omO installer), 1.4.4+ (fork build wrapper)
 git --version         # any
-opencode --version    # 1.19.4+minimax.3 after install
+opencode --version    # 1.19.4+minimax.4 after install
 $PSVersionTable.PSVersion   # 5.1 (Windows) or 7+ (cross-platform)
 tmux -V               # (선택) 3.x — Team Mode tmux_visualization 사용 시
 ```
@@ -351,7 +351,7 @@ Copy-Item .\AGENTS.md        $env:USERPROFILE\.config\opencode\AGENTS.md        
 Copy-Item .\opencode.jsonc $env:USERPROFILE\.config\opencode\opencode.jsonc -Force
 
 # 5. Verify
-opencode --version            # 1.19.4+minimax.3
+opencode --version            # 1.19.4+minimax.4
 opencode models MiniMax       # lists 5 MiniMax models
 opencode debug skill          # lists 10 project skills + 15 superpowers skills
 opencode agent list           # lists 9 agents (incl. verifier, research-coordinator)
@@ -1204,7 +1204,7 @@ After completing Full setup, run these and confirm:
 
 | Command | Expected output |
 |---|---|
-| `opencode --version` | `1.19.4+minimax.3` |
+| `opencode --version` | `1.19.4+minimax.4` |
 | `rg --version` | `ripgrep <version>` 출력 (Windows 필수). 없으면 `.\scripts\install-ripgrep.ps1` 실행 후 TUI 재시작 |
 | `mdbook --version` | `mdbook v0.5.4` 출력. 없으면 `.\scripts\install-mdbook.ps1` 실행 후 새 터미널에서 PATH 확인 |
 | `opencode models MiniMax` | Lists 6 models (M3.1-Flash, M3, M2.7, M2.7-highspeed, M2.1, M2) |
@@ -1924,9 +1924,9 @@ opencode debug config
 | 저장소 | https://github.com/ezreal12/opencode-bun144-thinking-effort |
 | 기준 | upstream `anomalyco/opencode` **v1.19.4** (`148842ef7cb1bc34192b3fff57d0f9721ab9c801`) |
 | 빌드 런타임 | **Bun 1.4.4** — upstream PR `anomalyco/opencode#58087`, merge `37d973754ba6cc31732f93421c0c18b675841573` (v1.19.4 에 포함) |
-| 브랜치 | `main` — v1.19.4 위 minimax vendoring `a572775f7a` (2026-11-28) + 모델 상속 수정과 허브/웹 콘솔 `579bcb0db8` (2026-12-09, 2026-12-15 main 병합) + 허브 파일 감시 `7faef80ba4` (2026-12-17) + `default agent not found` 수정·TUI 스트림 안정화 `c9db0a8c65` (2026-12-18) |
+| 브랜치 | `main` — v1.19.4 위 minimax vendoring `a572775f7a` (2026-11-28) + 모델 상속 수정과 허브/웹 콘솔 `579bcb0db8` (2026-12-09, 2026-12-15 main 병합) + 허브 파일 감시 `7faef80ba4` (2026-12-17) + `default agent not found` 수정·TUI 스트림 안정화 `c9db0a8c65` (2026-12-18) + `Tool execution aborted` 자동 복구 `ee2db8026f` (2026-12-19) + 구버전 허브 자동 교체·배너 `3a68c865b9` (2026-12-19) |
 | 라이선스 | MIT (upstream 승계) |
-| 추가 기능 | MiniMax M3.1 thinking 강도 5단 조절 (방향키 · `ctrl+o` 전용 창 · 푸터 표시), 모델 상속 수정, 허브/웹 콘솔, 허브 파일 감시(전역 설정·스킬 변경을 허브 재시작 없이 반영) |
+| 추가 기능 | MiniMax M3.1 thinking 강도 5단 조절 (방향키 · `ctrl+o` 전용 창 · 푸터 표시), 모델 상속 수정, 허브/웹 콘솔, 허브 파일 감시(전역 설정·스킬 변경을 허브 재시작 없이 반영), `Tool execution aborted` 자동 복구, 구버전 허브 자동 교체·구버전 허브 버전 배너 |
 
 ### 왜 fork 인가
 
@@ -2005,4 +2005,5 @@ npm install -g opencode-ai@1.19.4   # 사용자가 직접 설치
 - **fork main 은 `7faef80ba4`** — 2026-12-17 에 허브 파일 감시(`server/hub-watch.ts` + `POST /global/reload`)를 추가했다. 허브 모드에서 전역 `opencode.jsonc`·`AGENTS.md`·스킬/agent/command/instruction 파일 변경을 감지해 캐시를 비우므로 허브를 재시작하지 않아도 반영된다. `install-opencode.ps1`·`.sh` 는 `main` 을 fetch/reset 후 재빌드하므로 재설치해도 유지된다. 이전 커밋 `579bcb0db8` 은 모델 상속 수정 + 허브/웹 콘솔(`1.19.4+minimax.2`).
 - **fork main 은 `c9db0a8c65`** (2026-12-18) — `default agent "OpenCode-Builder" not found` 근본 수정. 재로딩 도중 처리된 요청이 omO 직원이 빠진 명단을 만들어 캐시에 남기던 문제를, 명단이 플러그인이 수정한 config 객체(`plugin.config()`)로 만들어지게 해 없앰다. 허브 파일 감시는 연속 변경을 한 번으로 묶고(조용 2 s, 최대 10 s, 간격 10 s) `~/.claude/skills/synced`·`.staging` 을 무시한다. `OPENCODE_HUB_WATCH=0` 이면 감시를 끈다. 검증 증거: [`docs/evidence/2026-12-18-default-agent-not-found/`](docs/evidence/2026-12-18-default-agent-not-found/README.md).
 - **fork main 은 `ee2db8026f`** (2026-12-19) — `Tool execution aborted` 자동 복구. reload·설정 갱신·인스턴스 dispose로 진행 중 tool이 중단되면 사유와 상세 내용을 모델에 전달하고 세션을 이어서 실행한다(최대 3회). 명시적 user abort·task 자식 취소·provider 오류는 자동 재개하지 않는다. 버전은 `1.19.4+minimax.3` 이다.
+- **fork main 은 `3a68c865b9`** (2026-12-19) — 구버전 허브 자동 교체 + 구버전 허브 배너. TUI 시작 시 구버전 허브를 감지해 활성 세션이 없으면 자동 교체하고, 활성 세션이 있으면 구버전 허브를 유지한 채 `server.hub.outdated` 이벤트로 모든 TUI 세션에 현재/새 허브 버전 배너를 표시한다. 버전은 `1.19.4+minimax.4` 이다. 검증: typecheck 30/30, 관련 unit/UI 테스트, 격리 실서버 E2E(SSE 2클라이언트 이벤트 수신·idle restart exit 0·새 허브 health `.5`). 상세: `docs/PROJECT.md` §18 (fork).
 - **미확정** — Bun 1.4.4 가 `opencode run` 세그폴트를 고친다는 증명은 없다 (미수정 빌드 43회 크래시 0 관측일 뿐). 라이브 바이너리도 미교체. 상세·롤백: [`docs/2026-11-28-opencode-bun144-upgrade.md`](docs/2026-11-28-opencode-bun144-upgrade.md).
