@@ -356,24 +356,34 @@
       "notes": "mdBook releases ship no checksum file; the installer pins the v0.5.4 asset hashes. Upgrade: bump Version in both installers and the hash maps."
     },
     {
-      "id": "opendeepwiki",
+      "id": "opendeepwiki-agent",
       "tier": "tools",
       "kind": "runner",
-      "purpose": "OpenDeepWiki clone (AIDotNet/OpenDeepWiki, MIT, pinned v2.0.6) + .env + portable compose.opencode.yaml; MCP at http://localhost:18081/api/mcp.",
+      "purpose": "Keyless OpenDeepWiki fork (ezreal12/opendeepwiki-agent, MIT, pinned 54e956c) installed host-native at ~/.opendeepwiki-agent; OpenCodeCli provider and MCP at http://127.0.0.1:5265/api/mcp.",
       "runner": {
-        "ps1": "scripts/install-opendeepwiki.ps1",
-        "sh": "scripts/install-opendeepwiki.sh",
+        "ps1": "scripts/install-opendeepwiki-agent.ps1",
+        "sh": "scripts/install-opendeepwiki-agent.sh",
         "ps1Args": [],
-        "timeoutSec": 600
+        "timeoutSec": 1800
       },
-      "requires": { "bins": ["git"], "env": [] },
+      "requires": { "bins": ["git", "dotnet"], "env": [] },
       "provides": [
-        { "path": "~/.opendeepwiki/compose.yaml", "kind": "file" },
-        { "path": "~/.opendeepwiki/compose.opencode.yaml", "kind": "file" },
-        { "path": "~/.opendeepwiki/.env", "kind": "file" }
+        { "path": "~/.opendeepwiki-agent/data/install.json", "kind": "file" },
+        { "path": "~/.opendeepwiki-agent/publish/OpenDeepWiki.dll", "kind": "file" },
+        { "path": "~/.opendeepwiki-agent/data/run-opendeepwiki-agent.ps1", "shPath": "~/.opendeepwiki-agent/data/run-opendeepwiki-agent.sh", "kind": "file" }
       ],
-      "sideEffects": [],
-      "notes": "Installer never starts Docker and never writes secrets. Fill LLM keys in ~/.opendeepwiki/.env, then: docker compose -f compose.opencode.yaml up -d --build (backend 18081, web 8090). mcp.opendeepwiki stays enabled=false until the server is running."
+      "runtimeCheck": {
+        "ps1": "try { $r = Invoke-WebRequest -Uri 'http://127.0.0.1:5265/health' -UseBasicParsing -TimeoutSec 3; if ($r.StatusCode -eq 200) { exit 0 } else { exit 1 } } catch { exit 1 }",
+        "sh": "curl -fsS -m 3 http://127.0.0.1:5265/health >/dev/null 2>&1",
+        "severity": "warn",
+        "hint": "opendeepwiki-agent is not running; start with ~/.opendeepwiki-agent/data/run-opendeepwiki-agent.ps1 (or .sh). MCP: http://127.0.0.1:5265/api/mcp"
+      },
+      "sideEffects": [
+        "git clone https://github.com/ezreal12/opendeepwiki-agent.git -> ~/.opendeepwiki-agent",
+        "dotnet publish Release -> ~/.opendeepwiki-agent/publish",
+        "starts local host-native service on 127.0.0.1:5265 (detached)"
+      ],
+      "notes": "Host-native only (no OpenDeepWiki LLM API key): the backend delegates all LLM calls to the host OpenCode CLI (OpenCodeCli). OpenCode global MCP entry mcp.opendeepwiki-agent points to http://127.0.0.1:5265/api/mcp and is enabled=true. The installer starts the service; the global plugin opendeepwiki-agent-autostart.js (owned by mirror-plugins) reuses a healthy server on OpenCode startup or launches the launcher and waits for /health. Re-run via deploy-all.ps1 -Only opendeepwiki-agent,mirror-plugins,global-config."
     },
     {
       "id": "self-audit",

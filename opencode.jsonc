@@ -242,15 +242,14 @@
 "enabled": true,
 "timeout": 120000
 },
-// opendeepwiki - self-hosted AI repository knowledge base + MCP server (AIDotNet/OpenDeepWiki, MIT).
-// 설치: .\scripts\install-opendeepwiki.ps1 (git clone 고정 태그 v2.0.6 -> ~/.opendeepwiki).
-// 서버 기동: cd ~/.opendeepwiki; docker compose -f compose.opencode.yaml up -d --build (backend 18081, web 8090).
-// MCP: http://localhost:18081/api/mcp  (repo-scoped: /api/mcp/{owner}/{repo}).
-// enabled=false: 서버를 띄우기 전에는 연결을 시도하지 않는다. 기동 후 true 로 바꾸고 scripts\deploy-all.ps1 -Only global-config 실행.
-"opendeepwiki": {
+// opendeepwiki-agent - keyless OpenDeepWiki fork (ezreal12/opendeepwiki-agent, MIT).
+// 설치: .\scripts\install-opendeepwiki-agent.ps1 -> ~/.opendeepwiki-agent (host-native, OpenCodeCli provider, no LLM API key).
+// 기동: ~/.opendeepwiki-agent/data/run-opendeepwiki-agent.ps1 (installer 가 자동 기동/health 확인).
+// MCP: http://127.0.0.1:5265/api/mcp  (repo-scoped: /api/mcp/{owner}/{repo}).
+"opendeepwiki-agent": {
 "type": "remote",
-"url": "http://localhost:18081/api/mcp",
-"enabled": false,
+"url": "http://127.0.0.1:5265/api/mcp",
+"enabled": true,
 "timeout": 120000
 }
 },

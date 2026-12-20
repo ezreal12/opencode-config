@@ -8,9 +8,9 @@ Last updated: 2026-12-20
 
 - **OpenCode 설정 (`opencode.jsonc`)** — MiniMax(Anthropic-compatible) 프로바이더와 6개 모델(`MiniMax-M3.1-Flash`, `MiniMax-M3`, `MiniMax-M2.7`, `MiniMax-M2.7-highspeed`, `MiniMax-M2.1`, `MiniMax-M2`), `minimax-coding-plan`의 `DeepSeek-Flash` 모델, 권한·compaction·instructions·MCP·플러그인을 정의한다. `default_agent`는 `OpenCode-Builder`다.
 - **omO 설정 (`.omo/omo.jsonc`)** — `oh-my-openagent@5.1.10`의 agent/category 모델을 `opencode-go/deepseek-v4.1-flash`로 고정하고 telemetry를 끈다. `team_mode`, `tmux`, `hashline_edit`이 켜져 있다.
-- **MCP 서버** — `playwright`(`@playwright/mcp@0.0.80`), `chrome-devtools`(`chrome-devtools-mcp@1.10.1`), `markmap`(`@jinzcdev/markmap-mcp-server@0.2.0`), `graphify`(`graphify-mcp`), `tokensave`(`tokensave serve`)를 등록한다. `opendeepwiki`(remote, `http://localhost:18081/api/mcp`)는 기본 `enabled: false`다.
+- **MCP 서버** — `playwright`(`@playwright/mcp@0.0.80`), `chrome-devtools`(`chrome-devtools-mcp@1.10.1`), `markmap`(`@jinzcdev/markmap-mcp-server@0.2.0`), `graphify`(`graphify-mcp`), `tokensave`(`tokensave serve`)를 등록한다. `opendeepwiki-agent`(remote, `http://127.0.0.1:5265/api/mcp`, `enabled: true`)는 호스트 네이티브 OpenDeepWiki 포크를 OpenCode CLI로 구동하며, 전역 플러그인 `opendeepwiki-agent-autostart.js`가 OpenCode 시작 시 서버를 기동하거나 재사용한다.
 - **에이전트·스킬·명령** — `.opencode/agents/`에 `verifier`, `research-coordinator`, `ste100-sisyphus`, `Parallel-Sisyphus`, `Parallel-Worker`, `Verifier-Sisyphus`, `Verifier-Team-Lead`, `Verifier-Team-Member`, `Verifier-Worker` 등이 있다. `.opencode/skills/`에는 15개 프로젝트 스킬이 있고 `.opencode/commands/orchestrate.md`는 `/orchestrate` 명령을 제공한다.
-- **플러그인** — `opencode.jsonc`에 `oh-my-openagent@5.1.10`, `outlines-tools`, `instructor-tools`, `guardrails-validator`, `sycophancy-defense`, `superpowers@v7.0.0`을 등록한다. `.opencode/plugins/`에는 `bash-timeout-guard`, `fable-method-guard`, `parallel-sisyphus`, `verifier-engine`, `verifier-loop-controller`, `experience-system` 등도 있다.
+- **플러그인** — `opencode.jsonc`에 `oh-my-openagent@5.1.10`, `outlines-tools`, `instructor-tools`, `guardrails-validator`, `sycophancy-defense`, `superpowers@v7.0.0`을 등록한다. `.opencode/plugins/`에는 `bash-timeout-guard`, `fable-method-guard`, `parallel-sisyphus`, `verifier-engine`, `verifier-loop-controller`, `experience-system`, `opendeepwiki-agent-autostart` 등도 있다.
 - **설치 자동화** — `scripts/deploy-all.ps1`(Windows) / `scripts/deploy-all.sh`(Linux/macOS)가 `scripts/deploy/manifest.json`을 읽어 자산 동기화·외부 스킬/도구 설치·검증을 수행한다.
 - **보조 시스템** — `src/constraints/`의 Python behavior-constraints 레이어(outlines·instructor·guardrails·sycophancy defense), `exp_agent/`의 experience agent 모듈, `tests/`의 pytest 테스트, `docs/`의 설계·운영 문서 44개가 있다.
 
@@ -39,7 +39,7 @@ Last updated: 2026-12-20
 ```
 
 - 결과 보고서는 `.opencode/state/deploy/last-report.json`(gitignored)에 기록된다. `FAIL=0`이어야 완료다.
-- `opendeepwiki` MCP를 쓰려면 `~/.opendeepwiki`에서 서버를 먼저 띄우고 `opencode.jsonc`의 `enabled`를 `true`로 바꾼 뒤 `scripts/deploy-all.ps1 -Only global-config`를 실행한다.
+- `opendeepwiki-agent` MCP는 `scripts/deploy-all.ps1 -Only opendeepwiki-agent,mirror-plugins,global-config`로 설치·전역 반영하며, `~/.opendeepwiki-agent/data/run-opendeepwiki-agent.ps1` / `.sh`로 수동 기동할 수 있다. health는 `http://127.0.0.1:5265/health`다.
 - 환경 진단은 `scripts/diagnose-opencode-env.ps1` / `.sh`와 `scripts/compare-diagnosis.ps1` / `.sh`를 사용한다.
 
 ## 저장소 구조
@@ -80,6 +80,6 @@ opencode-config/
 - **omO 버전 고정**: `oh-my-openagent@5.1.10`을 쓴다. `@beta`/`@next`는 쓰지 않는다.
 - **설치 단일 경로**: 개별 installer를 나열하기보다 `scripts/deploy-all.ps1` / `.sh`를 사용한다. 검증은 `-Verify`로 `FAIL=0`을 확인한다.
 - **PowerShell BOM**: 한글이 들어간 `.ps1`은 UTF-8 BOM으로 저장한다. BOM이 없으면 PowerShell 5.1에서 `ParseException`이 날 수 있다(`docs/05-powershell-pitfalls.md`).
-- **MCP/플러그인 전제**: `graphify`·`tokensave`는 각각 `graphify-mcp`·`tokensave`가 PATH에 있어야 한다. `opendeepwiki`는 서버 기동 전까지 `enabled: false`다.
+- **MCP/플러그인 전제**: `graphify`·`tokensave`는 각각 `graphify-mcp`·`tokensave`가 PATH에 있어야 한다. `opendeepwiki-agent`는 `~/.opendeepwiki-agent` 설치와 호스트 OpenCode CLI 인증이 필요하며, 전역 자동 기동 플러그인이 서버를 시작하거나 재사용한다.
 - **문서 참고**: 모델·버전 이력은 `docs/01-model-and-versions.md`, 디렉터리·플러그인은 `docs/02-directory-and-plugins.md`, 배포 규칙은 `docs/14-deploy-and-update.md`, verifier 계열은 `docs/11-verifier-team-loop.md`·`docs/12-verifier-sisyphus.md`, supervisor는 `docs/13-opencode-supervisor.md`를 본다.
 - **테스트**: `pytest.ini`가 `tests/`를 대상으로 설정되어 있으나, 이 README 갱신 시점에 테스트 실행 결과를 주장하지 않는다.

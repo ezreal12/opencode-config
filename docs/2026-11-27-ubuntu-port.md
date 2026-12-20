@@ -14,7 +14,7 @@
 | sup-tools | opencode-continue, opencode-crash-cleanup, opencode-housekeeping, verify-opencode-supervisor | 동일 이름 `.sh` |
 | self-audit | install-self-audit-complete, install-all-self-audit-tools, create-self-audit-{plugins,rules,skills}, install-cross-project-session-insight | 동일 이름 `.sh` |
 | diag | diagnose-opencode-env, compare-diagnosis, measure-rule-context, audit-agent-capabilities, probe-agent-tools | 동일 이름 `.sh` |
-| docs-tools | install-mdbook, install-opendeepwiki | 동일 이름 `.sh` |
+| docs-tools | install-mdbook | 동일 이름 `.sh` |
 | 기존 파일 | opencode-shim.sh (기본 agent `build`→`OpenCode-Builder`, Windows 경로 주석 제거) | 수정 |
 
 `check-plugin-exports.mjs` 는 Node 스크립트라 포트가 필요 없다.
