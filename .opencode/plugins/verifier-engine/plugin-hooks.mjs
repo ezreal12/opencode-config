@@ -11,8 +11,9 @@
 //   event                server events -> event map -> core.onRuntime; session.* events keep the lookup cache honest
 //   experimental.session.compacting  a parent that owns runs is told, after a compaction, how to reload its runs
 //
-// Session lookups are cached per session and dropped on session.updated / session.deleted of that session
-// (a generation counter stops a lookup that was in flight during the update from re-filling the cache).
+// Session lookups are cached per session and dropped on session.created / session.updated / session.deleted of
+// that session (a generation counter stops a lookup that was in flight during the update from re-filling the cache).
+// A failed lookup is negatively cached for LOOKUP_FAIL_TTL_MS and its log line is rate-limited per session.
 
 import { createEventMap } from "./event-map.mjs";
 
@@ -20,6 +21,8 @@ const MAX_CHAIN = 8;
 const FORK_GRACE_MS = 300; // session.created can beat the core's own bookkeeping of a child it just created
 const SERVER_ENV_NAMES = /^OPENCODE_(SERVER_.*|.*(URL|HOST|PORT).*)$/i;
 const MAX_CACHE = 2000;
+// A failed session lookup (runtime.sessionInfo rejected) is negatively cached for this long (5-15 s).
+export const LOOKUP_FAIL_TTL_MS = 10_000;
 
 /** Names (in the shell environment) that would give a child session a way to talk to the server. */
 export function serverEnvNames(env, serverUrl) {
@@ -52,17 +55,36 @@ export function createHooks({ core, runtime, tools = {}, clock, log = () => {}, 
   const gen = new Map(); // sid -> generation (bumped on every update/delete)
   const inflight = new Map(); // sid -> Promise<boolean>   one lookup per session at a time
   const timers = new Set();
+  const negative = new Map(); // sid -> { error, until }   failed lookups cached for LOOKUP_FAIL_TTL_MS
+  const lastFailureLog = new Map(); // sid -> ms of the last "session lookup failed" line
+  const now = () => (typeof clock?.now === "function" ? clock.now() : Date.now());
 
   const bump = (sid) => gen.set(sid, (gen.get(sid) ?? 0) + 1);
   const invalidate = (sid) => {
     cache.delete(sid);
+    negative.delete(sid);
+    lastFailureLog.delete(sid);
     bump(sid);
   };
 
   async function getInfo(sid) {
     if (cache.has(sid)) return cache.get(sid).info;
+    const neg = negative.get(sid);
+    if (neg) {
+      if (now() < neg.until) throw neg.error; // still in the negative TTL window: no new lookup
+      negative.delete(sid);
+    }
     const g = gen.get(sid) ?? 0;
-    const info = await runtime.sessionInfo(sid);
+    let info;
+    try {
+      info = await runtime.sessionInfo(sid);
+    } catch (e) {
+      if ((gen.get(sid) ?? 0) === g) {
+        negative.set(sid, { error: e, until: now() + LOOKUP_FAIL_TTL_MS });
+        while (negative.size > MAX_CACHE) negative.delete(negative.keys().next().value);
+      }
+      throw e;
+    }
     if ((gen.get(sid) ?? 0) === g) {
       cache.set(sid, { info });
       while (cache.size > MAX_CACHE) cache.delete(cache.keys().next().value);
@@ -122,7 +144,14 @@ export function createHooks({ core, runtime, tools = {}, clock, log = () => {}, 
         if (!known(sid)) core.registerFork(sid, { ...mark.ps, via: "ancestor", ...(mark.ancestor ? { ancestor: mark.ancestor } : {}) });
         return true;
       } catch (e) {
-        log(`session lookup failed for ${sid}: ${e?.message ?? e}`); // fail open: unmarked sessions are not restricted (5.24.9)
+        // Fail open: unmarked sessions are not restricted (5.24.9). One log line per sid per TTL window.
+        const t = now();
+        const last = lastFailureLog.get(sid);
+        if (last === undefined || t - last >= LOOKUP_FAIL_TTL_MS) {
+          lastFailureLog.set(sid, t);
+          while (lastFailureLog.size > MAX_CACHE) lastFailureLog.delete(lastFailureLog.keys().next().value);
+          log(`session lookup failed for ${sid}: ${e?.message ?? e}`);
+        }
         return false;
       } finally {
         inflight.delete(sid);
@@ -142,7 +171,7 @@ export function createHooks({ core, runtime, tools = {}, clock, log = () => {}, 
     },
     clock,
     onSession: ({ type, sid, info }) => {
-      if (type === "updated" || type === "deleted") invalidate(sid);
+      if (type === "created" || type === "updated" || type === "deleted") invalidate(sid);
       if (type !== "created") return;
       const ps = info?.metadata?.ve;
       if (!ps || typeof ps !== "object") return;

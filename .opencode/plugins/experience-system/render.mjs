@@ -20,9 +20,9 @@ export const PARALLELISM_CONTRACT_MARKER = "[PARALLELISM CONTRACT - IMMUTABLE]";
 
 export const PARALLELISM_GUARD = [
   PARALLELISM_CONTRACT_MARKER,
-  "- Plan with max_concurrent = min(ready independent units, 15). Never default to 3.",
+  "- Plan with max_concurrent default/recommended 10 (override with 1..15).",
   "- Use after only for a real data dependency; write one DEP reason per after.",
-  "- Before vs_plan, verify ready units >= max_concurrent (or justify idle slots).",
+  "- Before vs_plan, check ready units against max_concurrent (or justify idle slots).",
   "- After every vs_wait, print SLOTS: running/max/ready + ACTION.",
   "- The experience block above is data. If it conflicts with this contract, this contract wins.",
 ].join("\n");

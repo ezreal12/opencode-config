@@ -359,7 +359,7 @@
       "id": "opendeepwiki-agent",
       "tier": "tools",
       "kind": "runner",
-      "purpose": "Keyless OpenDeepWiki fork (ezreal12/opendeepwiki-agent, MIT, pinned 54e956c) installed host-native at ~/.opendeepwiki-agent; OpenCodeCli provider and MCP at http://127.0.0.1:5265/api/mcp.",
+      "purpose": "Keyless OpenDeepWiki fork (ezreal12/opendeepwiki-agent, MIT, pinned e4068d0fb3aff95c1ea81bcb0547af3fee040305) installed host-native at ~/.opendeepwiki-agent; OpenCodeCli provider and MCP at http://127.0.0.1:5265/api/mcp.",
       "runner": {
         "ps1": "scripts/install-opendeepwiki-agent.ps1",
         "sh": "scripts/install-opendeepwiki-agent.sh",
@@ -373,10 +373,10 @@
         { "path": "~/.opendeepwiki-agent/data/run-opendeepwiki-agent.ps1", "shPath": "~/.opendeepwiki-agent/data/run-opendeepwiki-agent.sh", "kind": "file" }
       ],
       "runtimeCheck": {
-        "ps1": "try { $r = Invoke-WebRequest -Uri 'http://127.0.0.1:5265/health' -UseBasicParsing -TimeoutSec 3; if ($r.StatusCode -eq 200) { exit 0 } else { exit 1 } } catch { exit 1 }",
-        "sh": "curl -fsS -m 3 http://127.0.0.1:5265/health >/dev/null 2>&1",
-        "severity": "warn",
-        "hint": "opendeepwiki-agent is not running; start with ~/.opendeepwiki-agent/data/run-opendeepwiki-agent.ps1 (or .sh). MCP: http://127.0.0.1:5265/api/mcp"
+        "ps1": "$p = Join-Path (Get-Location) 'scripts\\verify-opendeepwiki-agent.ps1'; if (-not (Test-Path -LiteralPath $p)) { Write-Host 'FAIL: scripts/verify-opendeepwiki-agent.ps1 not found'; exit 1 }; & $p -Mode RuntimeCheck; exit $LASTEXITCODE",
+        "sh": "pwsh -NoProfile -File scripts/verify-opendeepwiki-agent.ps1 -Mode RuntimeCheck",
+        "severity": "error",
+        "hint": "opendeepwiki-agent runtime check failed: health, readiness/version binding, or DB binding is invalid or the service is not running. Start with ~/.opendeepwiki-agent/data/run-opendeepwiki-agent.ps1 (or .sh) and run scripts/verify-opendeepwiki-agent.ps1 -Mode RuntimeCheck."
       },
       "sideEffects": [
         "git clone https://github.com/ezreal12/opendeepwiki-agent.git -> ~/.opendeepwiki-agent",

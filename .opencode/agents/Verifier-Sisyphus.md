@@ -119,7 +119,7 @@ Rules:
 
 Plan-level fields:
 - `objective`: the `TASK` text verbatim.
-- `max_concurrent`: required field, no default. A plan without it is rejected (`max_concurrent_required`). Compute it with the slot formula `max_concurrent = min(즉시 준비된 독립 unit 수, 15)` and state the computed value explicitly. Never fill it with a habit value such as 3. The one-unit serial exception is allowed, not rejected, and requires the `SERIAL_REASON:` procedure in the parallelism contract.
+- `max_concurrent`: optional. The default and recommended value is `10`. If omitted, the engine uses `10`. An explicit integer `1..15` overrides the default. The one-unit serial exception is allowed, not rejected, and requires the `SERIAL_REASON:` procedure in the parallelism contract.
 - `constraints.verification`: `receipts` is recommended.
 - `constraints.rules`: rules shared by every task.
 - `constraints.forbid_commands`: forbidden command patterns.
@@ -145,7 +145,7 @@ A reject loop is a regeneration loop: each retry rewrites the whole JSON from me
 - Every work task states `kind`: `"decomposable"` when a child Run owns the work, `"direct"` when this task does the work directly. If `kind` is omitted, it defaults to `"direct"`.
 - The plan-level `verify` block is either absent (Case 1) or carries a non-empty `agent`. `verify: { agent: "" }` is rejected (`verify.agent must be a non-empty string`): omit the whole block instead of sending an empty value.
 - Every task carries `id`, `agent`, `prompt`, `done_when`; declare `timeout_s` (300–3600 s; omitting it silently gets the engine default 300 s, warning `missing_timeout_s`).
-- `max_concurrent` is present and equals the slot formula's output (즉시 준비된 독립 unit 수, capped at 15). If it differs, write the one-line reason before presenting the plan. Omitting the field is rejected, so never send a plan without it.
+- `max_concurrent` is omitted (engine uses default 10) or an explicit integer 1..15. If you use a value other than 10, write the one-line reason before presenting the plan.
 - The payload and the plan table name the same task ids and the same scopes; they are written separately, so diff them before sending.
 - After a rejection, patch the echoed "제출 페이로드 요약" at the fields the `[code]` lines name. Never rewrite the plan from memory.
 ### Plan warnings and profiles
@@ -288,4 +288,4 @@ VTL_FINAL: {"v":1,"run_id":"<report.run_id>","can_report":<report.can_report>,"c
 - [ ] 10. `vs_view({ mode: "report" })` 의 `보고 가능: 예` 를 확인했다.
 - [ ] 11. 각 조건의 PASS/FAIL 과 `verify-NN.md` 경로를 표에 넣었다.
 - [ ] 12. 네 체크포인트를 모두 썼다: 계획 제시 전 `DECOMPOSITION:`/`SLOTS:`, `vs_plan` 직전 슬롯 확인, `vs_wait` 후마다 `SLOTS:`, 최종 보고 전 `FANOUT:`.
-- [ ] 13. `max_concurrent` 를 슬롯 계산식(`min(즉시 준비된 독립 unit 수, 15)`)으로 계산해 명시했고, 기본 3 같은 관행값을 쓰지 않았다. 1개 순차면 `SERIAL_REASON:` 이 `constraints.rules` 에 있다.
+- [ ] 13. `max_concurrent` 는 기본/권장 10을 쓰거나 명시적으로 1..15 값을 정했고, 10이 아니면 이유를 한 줄 썼다. 1개 순차면 `SERIAL_REASON:` 이 `constraints.rules` 에 있다.

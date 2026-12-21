@@ -24,6 +24,26 @@ function Fail([string]$Message) {
     exit 1
 }
 
+function Start-DetachedProcess {
+    param(
+        [string]$CommandLine,
+        [string]$WorkingDirectory = ''
+    )
+    try {
+        $createArgs = @{ CommandLine = $CommandLine }
+        if (-not [string]::IsNullOrWhiteSpace($WorkingDirectory)) {
+            $createArgs.CurrentDirectory = $WorkingDirectory
+        }
+        $created = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments $createArgs -ErrorAction Stop
+        if ($created.ReturnValue -ne 0) {
+            Fail "Win32_Process.Create failed (return $($created.ReturnValue))"
+        }
+        return [int]$created.ProcessId
+    } catch {
+        Fail "cannot start detached process: $($_.Exception.Message)"
+    }
+}
+
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $ServicePath = Join-Path $PSScriptRoot "service.py"
 if (-not (Test-Path -LiteralPath $ServicePath)) {
@@ -142,23 +162,32 @@ $OutLog = Join-Path $DbDir "service.out.log"
 $ErrLog = Join-Path $DbDir "service.err.log"
 $PidFile = Join-Path $DbDir "service.pid"
 
-$argString = '"{0}" --host {1} --port {2} --db "{3}" --warm-rerank' -f $ServicePath, $HostName, $Port, $DbPath
-$process = Start-Process -FilePath $PythonExe -ArgumentList $argString `
-    -RedirectStandardOutput $OutLog -RedirectStandardError $ErrLog `
-    -WindowStyle Hidden -PassThru
-Set-Content -LiteralPath $PidFile -Value $process.Id -Encoding ASCII -NoNewline
-Write-Output "started service pid=$($process.Id)"
+$HelperPath = Join-Path $PSScriptRoot "start-detached.ps1"
+if (-not (Test-Path -LiteralPath $HelperPath)) {
+    Fail "start-detached helper not found: $HelperPath"
+}
+$psExe = Join-Path $PSHOME "powershell.exe"
+if (-not (Test-Path -LiteralPath $psExe)) { $psExe = "powershell.exe" }
+if (Test-Path -LiteralPath $PidFile) { Remove-Item -LiteralPath $PidFile -Force -ErrorAction SilentlyContinue }
+$helperCommand = '"{0}" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{1}" -PythonExe "{2}" -ServicePath "{3}" -HostName "{4}" -Port {5} -DbPath "{6}" -OutLog "{7}" -ErrLog "{8}" -PidFile "{9}"' -f $psExe, $HelperPath, $PythonExe, $ServicePath, $HostName, $Port, $DbPath, $OutLog, $ErrLog, $PidFile
+$helperPid = Start-DetachedProcess -CommandLine $helperCommand -WorkingDirectory $PSScriptRoot
+Write-Output "started detached helper pid=$helperPid"
 
 $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
 $health = $null
+$servicePid = $null
 while ((Get-Date) -lt $deadline) {
     Start-Sleep -Seconds 1
-    if ($process.HasExited) {
+    if (-not $servicePid -and (Test-Path -LiteralPath $PidFile)) {
+        $rawPid = (Get-Content -LiteralPath $PidFile -Raw -ErrorAction SilentlyContinue)
+        if ($rawPid -and ($rawPid.Trim() -match '^\d+$')) { $servicePid = [int]$rawPid.Trim() }
+    }
+    if ($servicePid -and -not (Get-Process -Id $servicePid -ErrorAction SilentlyContinue)) {
         $tail = ""
         if (Test-Path -LiteralPath $ErrLog) {
             $tail = (Get-Content -LiteralPath $ErrLog -Tail 20) -join " | "
         }
-        Fail "service exited before health check (exit=$($process.ExitCode)): $tail"
+        Fail "service exited before health check (pid=$servicePid): $tail"
     }
     $health = Get-Health -BaseUrl $BaseUrl
     if ($health) { break }

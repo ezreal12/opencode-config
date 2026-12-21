@@ -1,0 +1,42 @@
+[
+  {
+    "name": "E1.n2_pass_apply_report",
+    "pass": true,
+    "detail": "2 pass -> report(can_report=true, complete=false, phase=apply) -> apply -> report(complete=true, done); ledger applied=true"
+  },
+  {
+    "name": "E2.fail_then_full_reverify",
+    "pass": true,
+    "detail": "FAIL round1 -> next work, round=2; both tokens changed; full re-verify PASS; prior_verdict C1=PASS C2=FAIL; apply+report complete"
+  },
+  {
+    "name": "E3.zero_conditions",
+    "pass": true,
+    "detail": "VERIFICATION: skipped - zero conditions, no verifier run, report complete=true"
+  },
+  {
+    "name": "E4.work_barrier",
+    "pass": true,
+    "detail": "running work -> begin_dispatch rejected with wrong_phase; batch stayed null"
+  },
+  {
+    "name": "E5.one_verify_task_per_condition",
+    "pass": true,
+    "detail": "second verify for same condition -> condition_not_verifiable; condition outside batch -> not_in_batch"
+  },
+  {
+    "name": "E6.apply_gate",
+    "pass": true,
+    "detail": "premature apply -> work_wrong_phase; applied stayed false"
+  },
+  {
+    "name": "E7.idle_injection",
+    "pass": true,
+    "detail": "idle -> NEXT: verify, no PHASE/CONDITION/VERDICT markers; applied idle -> no new injection"
+  },
+  {
+    "name": "E8.report_gate",
+    "pass": true,
+    "detail": "pre-apply can_report=true/complete=false; missing checklist -> can_report=false lists C1; restore -> apply -> complete=true/done"
+  }
+]

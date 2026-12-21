@@ -64,6 +64,7 @@ export const DEFAULTS = {
   errored_retry_delay: 30_000,
   errored_retry_max: 2,
   global_limit: 15,
+  max_concurrent_default: 10,
   depth_default: 2,
   depth_max: 3,
   tree_task_max: 30,
@@ -246,7 +247,12 @@ export function computeWaves(tasks) {
     if (visiting.has(id)) return 0; // cycle: rejected elsewhere, never loop here
     visiting.add(id);
     const deps = (byId.get(id)?.after ?? []).filter((d) => byId.has(d));
-    const wave = deps.length ? 1 + Math.max(...deps.map(waveOf)) : 0;
+    let maxDepWave = 0;
+    for (const dep of deps) {
+      const depWave = waveOf(dep);
+      if (depWave > maxDepWave) maxDepWave = depWave;
+    }
+    const wave = deps.length ? 1 + maxDepWave : 0;
     visiting.delete(id);
     memo.set(id, wave);
     return wave;
@@ -960,7 +966,9 @@ export function applyEvent(state, ev) {
       break;
     case "run.verify_added": {
       run.plan = { ...run.plan, tasks: [...run.plan.tasks, ev.task] };
-      const wave = 1 + Math.max(0, ...[...run.tasks.values()].map((t) => t.wave));
+      let maxWave = 0;
+      for (const t of run.tasks.values()) if (t.wave > maxWave) maxWave = t.wave;
+      const wave = 1 + maxWave;
       run.tasks.set(ev.task.id, { ...newTask({ ...ev.task, after: [] }, wave), integration: true }); // the system's own check: not the planner's task (P4-1 d)
       run.verified = "pending";
       break;
@@ -1152,10 +1160,10 @@ export function normalizePlan(input) {
   if (!isNonEmptyString(input.objective)) bad("objective must be a non-empty string");
   if (input.campaign !== undefined && typeof input.campaign !== "string") bad("campaign must be a string");
   if (input.max_concurrent !== undefined && typeof input.max_concurrent !== "number") bad("max_concurrent must be a number");
-  // D1 (2026-12-07 parallel-fanout decisions §4): max_concurrent has NO default. A missing field is a structured refusal (not a zod shape error) so one-pass rejection still shows the deep layer.
-  if (input.max_concurrent === undefined) errors.push(issue("max_concurrent_required", "max_concurrent 가 없다. 기본값은 두지 않는다 — 즉시 준비된 독립 Task 수(min(ready, 15))로 직접 계산해 명시한다."));
+  // max_concurrent defaults to 10; an explicit integer 1..15 overrides it.
+  const maxConcurrent = input.max_concurrent === undefined ? DEFAULTS.max_concurrent_default : input.max_concurrent;
 
-  const plan = { objective: input.objective, max_concurrent: input.max_concurrent };
+  const plan = { objective: input.objective, max_concurrent: maxConcurrent };
   if (input.campaign !== undefined) plan.campaign = input.campaign;
 
   if (input.constraints !== undefined) {
@@ -1248,7 +1256,7 @@ function validatePlan(plan, ctx) {
 
   // D4 (2026-12-07 parallel-fanout decisions §5.2): the always-parallel invariants relax to
   // "parallel by default; 1 task allowed WITH a reason". Low values are warnings, never rejections
-  // (no strict-fanout refusal mode); only the MISSING field is an error (max_concurrent_required in normalizePlan).
+  // (no strict-fanout refusal mode); missing max_concurrent is filled with default 10 in normalizePlan.
   if (tasks.length < 1) errors.push(issue("tasks_min_1", "a plan needs at least 1 task"));
   if (!(plan.max_concurrent >= 1)) errors.push(issue("max_concurrent_min_1", "max_concurrent must be 1 or more"));
   const warnings = [];
@@ -3215,10 +3223,28 @@ export function createSupervisor({ runtime, clock, journal, fs, limits = {}, dir
     if (!isNonEmptyString(sid)) return false;
     if (attemptOfSession(sid) || forks.get(sid)?.policy) return true;
     if (restoreMisses.has(sid)) return false;
-    if (!journal || typeof journal.loadAll !== "function") return false;
+    if (!journal) return false;
+    // Scoped load (w01): resolve the session through the journal's session index and read only that run's file
+    // (loadRun). Without a session index, fall back to this instance's files (loadForInstance); only a legacy
+    // journal port without either scoped method falls back to loadAll.
+    const hasSessionIndex = typeof journal.lookupSession === "function" && typeof journal.loadRun === "function";
+    const hasInstanceScope = typeof journal.loadForInstance === "function" && !!instance;
+    if (!hasSessionIndex && !hasInstanceScope && typeof journal.loadAll !== "function") return false;
     let events;
     try {
-      events = orderedEvents(flattenJournal(journal.loadAll()));
+      if (hasSessionIndex) {
+        const runId = journal.lookupSession(sid);
+        if (isNonEmptyString(runId)) {
+          const loaded = journal.loadRun(runId);
+          events = orderedEvents(flattenJournal(new Map([[runId, loaded]])));
+        } else {
+          events = [];
+        }
+      } else if (hasInstanceScope) {
+        events = orderedEvents(flattenJournal(journal.loadForInstance(instance)));
+      } else {
+        events = orderedEvents(flattenJournal(journal.loadAll()));
+      }
     } catch {
       return false; // a broken journal is not a definitive miss: try again next time
     }
@@ -4967,14 +4993,26 @@ export function createSupervisor({ runtime, clock, journal, fs, limits = {}, dir
       const events = orderedEvents(flatten(journalContents));
       Object.assign(state, replayEvents(events));
       signalLog.length = 0;
-      signalLog.push(...events.filter((e) => e.kind === "signal"));
-      const lastNumber = (ids, prefix) => Math.max(0, ...ids.filter((id) => typeof id === "string" && id.startsWith(prefix)).map((id) => Number.parseInt(id.slice(prefix.length), 10)).filter(Number.isFinite));
-      counters.seq = Math.max(counters.seq, 0, ...events.map((e) => e.seq));
+      for (const e of events) if (e.kind === "signal") signalLog.push(e);
+      const lastNumber = (ids, prefix) => {
+        let max = 0;
+        for (const id of ids) {
+          if (typeof id !== "string" || !id.startsWith(prefix)) continue;
+          const n = Number.parseInt(id.slice(prefix.length), 10);
+          if (Number.isFinite(n) && n > max) max = n;
+        }
+        return max;
+      };
+      let maxSeq = Math.max(0, counters.seq);
+      for (const e of events) if (Number.isFinite(e.seq) && e.seq > maxSeq) maxSeq = e.seq;
+      counters.seq = maxSeq;
       const runPrefix = instance ? `run_${instance}_` : "run";
       const attemptPrefix = instance ? `att_${instance}_` : "att";
       counters.run = Math.max(counters.run, lastNumber([...state.runs.keys()], runPrefix));
       counters.attempt = Math.max(counters.attempt, lastNumber([...state.attempts.keys()], attemptPrefix));
-      counters.cseq = Math.max(counters.cseq, 0, ...events.filter((e) => e.kind === "control.queued" && Number.isFinite(e.cseq)).map((e) => e.cseq));
+      let maxCseq = Math.max(0, counters.cseq);
+      for (const e of events) if (e.kind === "control.queued" && Number.isFinite(e.cseq) && e.cseq > maxCseq) maxCseq = e.cseq;
+      counters.cseq = maxCseq;
       counters.plan = Math.max(counters.plan, lastNumber([...state.runs.values()].map((r) => r.planId?.split("_")[0]), "p"));
       for (const run of state.runs.values()) {
         if (run.planId) plans.set(run.planId, { id: run.planId, owner: run.owner, plan: run.plan, hash: null, runId: run.id, unverified: run.unverified });
@@ -4987,7 +5025,8 @@ export function createSupervisor({ runtime, clock, journal, fs, limits = {}, dir
         if (ev.kind === "signal" && ev.signal === "subtree_unresolved" && Array.isArray(ev.about) && ev.about[0] && Number.isInteger(ev.level)) esc.markRaised(ev.about[0], ev.level, ev.t);
       }
       for (const ev of events) if (ev.kind === "supervisor_resumed" && Number.isFinite(ev.down_from) && Number.isFinite(ev.t)) esc.markDowntime(ev.down_from, ev.t);
-      const downFrom = Math.max(0, ...events.filter((e) => e.kind !== "supervisor_resumed").map((e) => e.t).filter(Number.isFinite));
+      let downFrom = 0;
+      for (const e of events) if (e.kind !== "supervisor_resumed" && Number.isFinite(e.t) && e.t > downFrom) downFrom = e.t;
       if (events.length && downFrom > 0) {
         const now = clock.now();
         emit("supervisor_resumed", { down_from: downFrom }, { sync: true });

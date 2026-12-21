@@ -42,6 +42,7 @@
 
 import nodeFs from "node:fs";
 import nodePath from "node:path";
+import nodeCrypto from "node:crypto";
 
 const INSTANCES = "_instances";
 const CLAIMS = "_claims";
@@ -429,6 +430,165 @@ export function createLease({ dir, now = () => Date.now(), pid = process.pid, fs
     try { fs.unlinkSync(tokenFile); return true; } catch { return false; }
   }
 
+  // ---------------------------------------------------------------- observer / promotion
+
+  /**
+   * Read-only observation of the workspace's persisted token.
+   * A live persisted owner is left completely untouched: no token file, lease record,
+   * claim marker or temp file is written. Returns an observer descriptor when the
+   * persisted token currently has a live lease; otherwise { ok:false, observer:false }.
+   */
+  function observePersisted({ ttlMs = 10_000, pidCheck = false } = {}) {
+    const token = loadToken();
+    if (!token) return { ok: false, observer: false, role: "observer", reason: "no_persisted_token" };
+    const rec = read(token);
+    if (!rec) return { ok: false, observer: false, role: "observer", token, reason: "missing_record" };
+    if (rec.released) return { ok: false, observer: false, role: "observer", token, generation: rec.generation, reason: "released" };
+    if (!isRecordLive(rec, ttlMs, pidCheck)) {
+      return { ok: false, observer: false, role: "observer", token, generation: rec.generation, reason: "stale" };
+    }
+    return { ok: true, observer: true, role: "observer", token, generation: Number.isFinite(rec.generation) ? rec.generation : 0, pid: rec.pid };
+  }
+
+  /** Generate a fresh instance token (same shape as the plugin's historic inst_<20 hex>). */
+  function freshToken(prefix = "inst_") {
+    return `${prefix}${nodeCrypto.randomBytes(10).toString("hex")}`;
+  }
+
+  /**
+   * Claim a brand-new token. Used to promote an observer (or a process that cannot
+   * reuse the live persisted token) without stealing the live owner's generation.
+   * By default the new token is persisted only when the workspace has no persisted
+   * token, matching the pre-existing restart behaviour.
+   */
+  function claimFreshToken({
+    pid: claimPid = pid,
+    ttlMs = 10_000,
+    pidCheck = false,
+    lockStaleMs,
+    prefix = "inst_",
+    persist = "auto",
+    token: fixedToken,
+  } = {}) {
+    const before = loadToken();
+    const shouldPersist = persist === true || (persist !== false && !before);
+    let last = null;
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const token = typeof fixedToken === "string" && fixedToken.trim() ? fixedToken : freshToken(prefix);
+      const claimed = claimToken(token, { pid: claimPid, ttlMs, pidCheck, lockStaleMs });
+      if (claimed.ok) {
+        let persisted = false;
+        let persistError;
+        if (shouldPersist) {
+          try { persistToken(token); persisted = true; }
+          catch (e) { persistError = String(e?.message || e); }
+        }
+        return { ...claimed, token, persisted, ...(persistError ? { persistError } : {}) };
+      }
+      last = claimed;
+      if (fixedToken) break;
+    }
+    return { ...(last ?? { ok: false, reason: "claim_failed" }), ok: false };
+  }
+
+  // ---------------------------------------------------------------- tombstone cleanup
+
+  function unlinkQuiet(file) {
+    try { fs.unlinkSync(file); return true; } catch { return false; }
+  }
+
+  function safeReaddir(dirPath) {
+    try { return fs.readdirSync(dirPath); } catch (e) { if (!e || e.code !== "ENOENT") throw e; return []; }
+  }
+
+  function jsonAt(file) {
+    try {
+      const rec = JSON.parse(fs.readFileSync(file, "utf8"));
+      if (Number.isFinite(rec?.releasedAt)) return rec.releasedAt;
+      if (Number.isFinite(rec?.at)) return rec.at;
+    } catch { /* fall through to mtime */ }
+    try { return fs.statSync(file).mtimeMs; } catch { return NaN; }
+  }
+
+  function mtimeOf(file) {
+    try { return fs.statSync(file).mtimeMs; } catch { return NaN; }
+  }
+
+  /**
+   * Maintenance: keep only the newest released tombstone per token, preserve every
+   * live/unreleased record, and remove stale takeover claim markers and abandoned
+   * temp files. Missing directories are not an error.
+   */
+  function cleanupTombstones({ staleMs = 60_000, claimStaleMs = staleMs, tmpStaleMs = staleMs } = {}) {
+    const t = now();
+    const stale = Number.isFinite(staleMs) && staleMs >= 0 ? staleMs : 60_000;
+    const claimAge = Number.isFinite(claimStaleMs) && claimStaleMs >= 0 ? claimStaleMs : stale;
+    const tmpAge = Number.isFinite(tmpStaleMs) && tmpStaleMs >= 0 ? tmpStaleMs : stale;
+    const report = { ok: true, keptTombstones: [], removedTombstones: [], removedClaims: [], removedTmp: [], errors: [] };
+
+    // Released records grouped by their record token: delete all but the newest one.
+    const released = new Map();
+    for (const name of safeReaddir(instancesDir)) {
+      if (!name.endsWith(".json")) continue;
+      const file = nodePath.join(instancesDir, name);
+      let rec;
+      try { rec = JSON.parse(fs.readFileSync(file, "utf8")); } catch { continue; }
+      if (!isRecord(rec) || !rec.released) continue; // live/non-tombstone records are preserved
+      const list = released.get(rec.token) ?? [];
+      list.push({
+        file,
+        token: rec.token,
+        releasedAt: Number.isFinite(rec.releasedAt) ? rec.releasedAt : -Infinity,
+        generation: Number.isFinite(rec.generation) ? rec.generation : -Infinity,
+        heartbeatAt: Number.isFinite(rec.heartbeatAt) ? rec.heartbeatAt : -Infinity,
+        mtime: mtimeOf(file),
+      });
+      released.set(rec.token, list);
+    }
+    for (const [, list] of released) {
+      list.sort((a, b) =>
+        (b.releasedAt - a.releasedAt) ||
+        (b.generation - a.generation) ||
+        (b.heartbeatAt - a.heartbeatAt) ||
+        ((b.mtime || 0) - (a.mtime || 0)) ||
+        a.file.localeCompare(b.file)
+      );
+      const [keep, ...drop] = list;
+      report.keptTombstones.push(keep.file);
+      for (const item of drop) {
+        if (unlinkQuiet(item.file)) report.removedTombstones.push(item.file);
+        else report.errors.push(`unlink:${item.file}`);
+      }
+    }
+
+    // Stale takeover claim markers (age from the marker's at, else mtime).
+    for (const name of safeReaddir(claimsDir)) {
+      if (!name.endsWith(".claim")) continue;
+      const file = nodePath.join(claimsDir, name);
+      const at = jsonAt(file);
+      if (!Number.isFinite(at) || t - at <= claimAge) continue;
+      if (unlinkQuiet(file)) report.removedClaims.push(file);
+      else report.errors.push(`unlink:${file}`);
+    }
+
+    // Abandoned temp files from atomic writes in <dir>/_instances, claims, and the token file.
+    const sweepTmp = (dirPath, match) => {
+      for (const name of safeReaddir(dirPath)) {
+        if (!match(name)) continue;
+        const file = nodePath.join(dirPath, name);
+        const mtime = mtimeOf(file);
+        if (!Number.isFinite(mtime) || t - mtime <= tmpAge) continue;
+        if (unlinkQuiet(file)) report.removedTmp.push(file);
+        else report.errors.push(`unlink:${file}`);
+      }
+    };
+    sweepTmp(instancesDir, (name) => name.endsWith(".tmp"));
+    sweepTmp(claimsDir, (name) => name.endsWith(".tmp"));
+    sweepTmp(dir, (name) => name.startsWith(`${TOKEN_FILE}.`) && name.endsWith(".tmp"));
+
+    return report;
+  }
+
   return {
     dir,
     instancesDir,
@@ -446,6 +606,11 @@ export function createLease({ dir, now = () => Date.now(), pid = process.pid, fs
     persistToken,
     loadToken,
     clearToken,
+    observePersisted,
+    observeToken: observePersisted,
+    observe: observePersisted,
+    claimFreshToken,
+    cleanupTombstones,
   };
 }
 
@@ -468,4 +633,22 @@ export function claimIsLive(dir, token, ttlMs, opts = {}) {
 
 export function claimHeartbeat(dir, token, generation, opts = {}) {
   return createLease({ dir, now: opts.now, pid: opts.pid, fs: opts.fs }).heartbeat(token, { generation });
+}
+
+export function observePersisted(dir, opts = {}) {
+  if (dir && typeof dir === "object" && !Array.isArray(dir)) { opts = dir; dir = opts.dir; }
+  return createLease({ dir, now: opts.now, pid: opts.pid, fs: opts.fs }).observePersisted(opts);
+}
+
+export const observeToken = observePersisted;
+export const observe = observePersisted;
+
+export function claimFreshToken(dir, opts = {}) {
+  if (dir && typeof dir === "object" && !Array.isArray(dir)) { opts = dir; dir = opts.dir; }
+  return createLease({ dir, now: opts.now, pid: opts.pid, fs: opts.fs }).claimFreshToken(opts);
+}
+
+export function cleanupTombstones(dir, opts = {}) {
+  if (dir && typeof dir === "object" && !Array.isArray(dir)) { opts = dir; dir = opts.dir; }
+  return createLease({ dir, now: opts.now, pid: opts.pid, fs: opts.fs }).cleanupTombstones(opts);
 }

@@ -1,0 +1,3 @@
+$ rg -n "looksLike|lastAssistantText|resolveAgentModel|checklistValid|phaseLine|conditionLine|verdictLine|attemptLine|hasRunArtifacts|client\.session\.messages" C:\Users\SiuSiu\Desktop\work\opencode-config\.opencode\plugins\verifier-loop-controller.js
+exit=1
+

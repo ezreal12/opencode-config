@@ -72,13 +72,27 @@ function freshInstanceToken() {
  * One workspace has one persisted token so a normal restart resumes its run namespace.
  * A second TUI on the same workspace cannot claim that live token; it gets its own token
  * instead, so both processes have separate run/attempt namespaces and journals.
+ *
+ * w05: an observer (the persisted token was live at plugin load) promotes with claimFreshToken
+ * only when it really participates (first VS tool call), leaving the live persisted token file
+ * and its owner's lease untouched.
  */
-function acquireInstanceLease({ lease, ttlMs, log }) {
+function acquireInstanceLease({ lease, ttlMs, log, promoteObserver = false }) {
   const explicit = String(process.env.VS_INSTANCE_TOKEN ?? "").trim();
   if (explicit) {
     const claimed = lease.claimToken(explicit, { ttlMs });
     if (!claimed.ok) throw new Error(`VS_INSTANCE_TOKEN ${explicit} is ${claimed.reason}`);
     return { token: explicit, generation: claimed.generation };
+  }
+
+  if (promoteObserver) {
+    // Still live? Promote to a fresh participant without stealing the owner's token file or generation.
+    const observed = lease.observePersisted({ ttlMs });
+    if (observed && observed.ok && observed.observer) {
+      const promoted = lease.claimFreshToken({ ttlMs });
+      if (!promoted.ok) throw new Error(`could not promote observer: ${promoted.reason}`);
+      return { token: promoted.token, generation: promoted.generation, promoted: true };
+    }
   }
 
   const saved = lease.loadToken();
@@ -138,15 +152,6 @@ async function createPlugin({ client, serverUrl, directory = process.cwd() }) {
     } catch {}
   };
   const clock = { now: () => Date.now(), setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (h) => clearTimeout(h) };
-  let leaseLost = false;
-  let lease = null;
-  let claimedToken = null;
-  let claimedGeneration = null;
-  let tickTimer = null;
-  const beatLease = () => {
-    try { return lease.heartbeat(claimedToken, { generation: claimedGeneration }); }
-    catch (e) { return { ok: false, reason: `heartbeat_error:${e?.message || e}` }; }
-  };
 
   // VS_HIDDEN_DIRS (E2E harness only): extra folders/files PS children must not read, as a JSON array or a path.delimiter list. The harness
   // loads the plugin from a copy inside the seed project; children would read the plugin's own source there and plan from it.
@@ -168,109 +173,195 @@ async function createPlugin({ client, serverUrl, directory = process.cwd() }) {
     const jdir = journalDir(directory);
     const leaseTtlMs = numberFromEnv("VS_LEASE_TTL_MS", 15_000, 2_000, 600_000);
     const heartbeatMs = numberFromEnv("VS_LEASE_HEARTBEAT_MS", 5_000, 500, Math.max(500, Math.floor(leaseTtlMs / 2)));
-    lease = createLease({ dir: jdir });
-    const acquired = acquireInstanceLease({ lease, ttlMs: leaseTtlMs, log });
-    claimedToken = acquired.token;
-    claimedGeneration = acquired.generation;
-    const journal = createJournalStore({ dir: jdir, clock });
+    const tickMs = Number(process.env.VS_TICK_MS || 5000);
+    const lease = createLease({ dir: jdir });
     const runtime = createInServerRuntime({ client, serverUrl, directory, clock });
-    const core = createSupervisor({
-      runtime,
-      clock,
-      journal,
-      fs: {
-        exists: (p) => fs.existsSync(path.isAbsolute(p) ? p : path.join(directory, p)),
-        // B5 / round 6 P2: newest of mtime, ctime and birthtime in ms (artifact freshness of a write task: made, moved or changed in this
-        // Attempt); undefined when the file is missing or unreadable
-        touched: (p) => touchedMs(path.isAbsolute(p) ? p : path.join(directory, p)),
+
+    // w05 scoped/observer/lazy: plugin load claims nothing, reads no journal, recovers nothing and starts no timers.
+    // A live persisted owner makes this process a read-only observer until the first VS tool call promotes it.
+    const observed = lease.observePersisted({ ttlMs: leaseTtlMs });
+    const isObserver = !!(observed && observed.ok && observed.observer);
+    const state = { active: null, activating: null, mode: isObserver ? "observer" : "lazy", leaseLost: false };
+    if (isObserver) log(`plugin observer directory=${directory} journal=${jdir} token=${observed.token} generation=${observed.generation}`);
+    else log(`plugin lazy directory=${directory} journal=${jdir} persisted=${observed?.reason ?? "none"}`);
+
+    // Tools are registered eagerly (their schemas are static) but every core call goes through this proxy,
+    // so nothing touches the supervisor until the first tool call activates the plugin.
+    const coreProxy = new Proxy({}, {
+      get(_target, prop) {
+        if (prop === "then") return undefined;
+        return (...args) => {
+          const core = state.active?.core;
+          if (!core) throw new Error("Verifier-Engine core is not initialized");
+          const fn = core[prop];
+          if (typeof fn !== "function") throw new Error(`Verifier-Engine core has no method ${String(prop)}`);
+          return fn.apply(core, args);
+        };
       },
-      limits: parseLimits(),
-      directory,
-      rand: () => Math.random(),
-      projectRoot: path.resolve(directory),
-      dataDirs: { journalDir: path.resolve(jdir), dataDir: path.resolve(dataDir()), hiddenDirs: hiddenDirs() },
-      forkProver: createForkProver({ runtime, log }),
-      instanceToken: claimedToken,
+      has(_target, prop) {
+        return !!state.active?.core && prop in state.active.core;
+      },
     });
 
-    try {
-      const retentionMs = Number(process.env.VS_RETENTION_DAYS || 14) * 86_400_000;
-      journal.cleanup(retentionMs);
-      await core.recover(journal.loadAll());
-    } catch (e) {
-      log(`startup recovery failed: ${e?.stack || e}`);
+    const rawTools = usableTools(createTools({ core: coreProxy, runtime, render, tool, clock, log }), log);
+    const guardedTools = guardTools(rawTools, () => state.leaseLost);
+    const wrappedTools = {};
+
+    function buildCore({ token, journal }) {
+      return createSupervisor({
+        runtime,
+        clock,
+        journal,
+        fs: {
+          exists: (p) => fs.existsSync(path.isAbsolute(p) ? p : path.join(directory, p)),
+          // B5 / round 6 P2: newest of mtime, ctime and birthtime in ms (artifact freshness of a write task: made, moved or changed in this
+          // Attempt); undefined when the file is missing or unreadable
+          touched: (p) => touchedMs(path.isAbsolute(p) ? p : path.join(directory, p)),
+        },
+        limits: parseLimits(),
+        directory,
+        rand: () => Math.random(),
+        projectRoot: path.resolve(directory),
+        dataDirs: { journalDir: path.resolve(jdir), dataDir: path.resolve(dataDir()), hiddenDirs: hiddenDirs() },
+        forkProver: createForkProver({ runtime, log }),
+        instanceToken: token,
+      });
     }
 
-    let tools = {};
-    try {
-      tools = guardTools(usableTools(createTools({ core, runtime, render, tool, clock, log }), log), () => leaseLost);
-    } catch (e) {
-      log(`createTools failed, the plugin loads without tools: ${e?.stack || e}`);
-    }
+    async function doActivate() {
+      const promoteObserver = state.mode === "observer";
+      const acquired = acquireInstanceLease({ lease, ttlMs: leaseTtlMs, log, promoteObserver });
+      const token = acquired.token;
+      let generation = acquired.generation;
+      try {
+        const journal = createJournalStore({ dir: jdir, clock });
+        const core = buildCore({ token, journal });
+        try {
+          const retentionMs = Number(process.env.VS_RETENTION_DAYS || 14) * 86_400_000;
+          journal.cleanup(retentionMs);
+          // Scoped recovery (w01/w05): only this instance token's run_<token>_* and _global_<token>* files.
+          const events = typeof journal.loadForInstance === "function" ? journal.loadForInstance(token) : journal.loadAll();
+          await core.recover(events);
+        } catch (e) {
+          log(`startup recovery failed: ${e?.stack || e}`);
+        }
 
-    const { hooks, ensure } = createHooks({ core, runtime, tools, clock, log, env: process.env, serverUrl, directory });
+        const { hooks, ensure, stop } = createHooks({ core, runtime, tools: wrappedTools, clock, log, env: process.env, serverUrl, directory });
+        const active = { lease, token, generation, journal, runtime, core, hooks, ensure, stop, timers: [] };
+        state.active = active;
+        state.mode = promoteObserver ? "promoted" : "active";
 
-    // Test-only: the deterministic E2E drivers (e2e/drivers) script the core of THIS instance. They load a second,
-    // project-local plugin that reads this handle; nothing is exposed unless the harness sets the variable.
-    // Default off. A flag alone is not enough: the harness must also name itself in VS_E2E_MARKER, so a stray variable in a
-    // normal environment cannot hand the core to other code in the server process.
-    if (process.env.VS_E2E_EXPOSE_CORE === "1") {
-      const marker = String(process.env.VS_E2E_MARKER ?? "").trim();
-      if (marker) {
-        globalThis.__psE2E = { core, runtime, journal, hooks, ensure, tools, clock, log };
-        log(`WARNING VS_E2E_EXPOSE_CORE active (marker=${marker}): the core is published as globalThis.__psE2E. Test use only.`);
-      } else {
-        log("VS_E2E_EXPOSE_CORE ignored: VS_E2E_MARKER is not set");
-      }
-    }
+        const releaseLease = () => {
+          try { lease.releaseToken(token, { generation: active.generation }); } catch { /* process is exiting */ }
+        };
+        process.once("exit", releaseLease);
 
-    const tickMs = Number(process.env.VS_TICK_MS || 5000);
-    const heartbeatTimer = setInterval(() => {
-      const beat = beatLease();
-      if (!beat.ok) {
-        leaseLost = true;
-        clearInterval(heartbeatTimer);
-        if (tickTimer) clearInterval(tickTimer);
-        try { hooks.stop?.(); } catch { /* best effort */ }
-        log(`instance lease lost token=${claimedToken} generation=${claimedGeneration} reason=${beat.reason}`);
-        return;
-      }
-      claimedGeneration = beat.generation;
-    }, heartbeatMs);
-    heartbeatTimer.unref?.();
-
-    tickTimer = setInterval(() => {
-      Promise.resolve()
-        .then(() => {
-          if (leaseLost) return;
-          const beat = beatLease();
-          if (!beat.ok) {
-            leaseLost = true;
-            if (tickTimer) clearInterval(tickTimer);
-            try { hooks.stop?.(); } catch { /* best effort */ }
-            log(`instance lease lost token=${claimedToken} generation=${claimedGeneration} reason=${beat.reason}`);
-            return;
+        // Test-only: the deterministic E2E drivers (e2e/drivers) script the core of THIS instance. They load a second,
+        // project-local plugin that reads this handle; nothing is exposed unless the harness sets the variable.
+        // Default off. A flag alone is not enough: the harness must also name itself in VS_E2E_MARKER, so a stray variable in a
+        // normal environment cannot hand the core to other code in the server process.
+        if (process.env.VS_E2E_EXPOSE_CORE === "1") {
+          const marker = String(process.env.VS_E2E_MARKER ?? "").trim();
+          if (marker) {
+            globalThis.__psE2E = { core, runtime, journal, hooks, ensure, tools: wrappedTools, clock, log };
+            log(`WARNING VS_E2E_EXPOSE_CORE active (marker=${marker}): the core is published as globalThis.__psE2E. Test use only.`);
+          } else {
+            log("VS_E2E_EXPOSE_CORE ignored: VS_E2E_MARKER is not set");
           }
-          claimedGeneration = beat.generation;
-          return core.tick();
-        })
-        .catch((e) => log(`tick failed: ${e?.stack || e}`));
-    }, tickMs);
-    tickTimer.unref?.();
+        }
 
-    const releaseLease = () => {
-      if (!lease || !claimedToken) return;
-      try { lease.releaseToken(claimedToken, { generation: claimedGeneration }); } catch { /* process is exiting */ }
-    };
-    process.once("exit", releaseLease);
-    log(`plugin init directory=${directory} serverUrl=${serverUrl} journal=${jdir} token=${claimedToken} generation=${claimedGeneration} ttlMs=${leaseTtlMs} heartbeatMs=${heartbeatMs} tickMs=${tickMs} tools=${Object.keys(tools).join(",")}`);
+        const beat = () => {
+          try { return lease.heartbeat(token, { generation: active.generation }); }
+          catch (e) { return { ok: false, reason: `heartbeat_error:${e?.message || e}` }; }
+        };
+        const lose = (reason) => {
+          if (state.leaseLost) return;
+          state.leaseLost = true;
+          active.leaseLost = true;
+          for (const t of active.timers) clearInterval(t);
+          try { stop?.(); } catch { /* best effort */ }
+          log(`instance lease lost token=${token} generation=${active.generation} reason=${reason}`);
+        };
 
-    return hooks;
+        const heartbeatTimer = setInterval(() => {
+          const beatResult = beat();
+          if (!beatResult.ok) { lose(beatResult.reason); return; }
+          active.generation = beatResult.generation;
+        }, heartbeatMs);
+        heartbeatTimer.unref?.();
+        active.timers.push(heartbeatTimer);
+
+        const tickTimer = setInterval(() => {
+          Promise.resolve()
+            .then(() => {
+              if (state.leaseLost) return;
+              const beatResult = beat();
+              if (!beatResult.ok) { lose(beatResult.reason); return; }
+              active.generation = beatResult.generation;
+              return core.tick();
+            })
+            .catch((e) => log(`tick failed: ${e?.stack || e}`));
+        }, tickMs);
+        tickTimer.unref?.();
+        active.timers.push(tickTimer);
+
+        generation = active.generation;
+        log(`plugin init directory=${directory} serverUrl=${serverUrl} journal=${jdir} token=${token} generation=${generation} ttlMs=${leaseTtlMs} heartbeatMs=${heartbeatMs} tickMs=${tickMs} tools=${Object.keys(wrappedTools).join(",")}${promoteObserver ? " mode=promoted" : ""}`);
+        return active;
+      } catch (e) {
+        try { lease.releaseToken(token, { generation }); } catch { /* best effort */ }
+        throw e;
+      }
+    }
+
+    function activate() {
+      if (state.active) return Promise.resolve(state.active);
+      if (state.activating) return state.activating;
+      state.activating = doActivate().finally(() => { state.activating = null; });
+      return state.activating;
+    }
+
+    for (const [name, def] of Object.entries(guardedTools)) {
+      if (!def || typeof def.execute !== "function") { wrappedTools[name] = def; continue; }
+      wrappedTools[name] = {
+        ...def,
+        async execute(...args) {
+          if (!state.active) {
+            try {
+              await activate();
+            } catch (e) {
+              return `[error] Verifier-Engine 초기화 실패: ${e?.message || e}`;
+            }
+          }
+          return def.execute(...args);
+        },
+      };
+    }
+
+    const hookNames = ["event", "tool.execute.before", "tool.execute.after", "chat.message", "shell.env", "experimental.session.compacting"];
+    const hooksObject = { tool: wrappedTools };
+    for (const name of hookNames) {
+      hooksObject[name] = async (...args) => {
+        let active = state.active;
+        if (!active) {
+          // An observer never promotes on hooks: only the first VS tool call promotes it (w05).
+          if (state.mode === "observer") return;
+          try { active = await activate(); } catch { return; }
+        }
+        const fn = active.hooks?.[name];
+        if (typeof fn !== "function") return;
+        return fn(...args);
+      };
+    }
+
+    // Test-only E2E handle: keep the historical eager publication when the harness explicitly asks for it.
+    if (process.env.VS_E2E_EXPOSE_CORE === "1" && String(process.env.VS_E2E_MARKER ?? "").trim()) {
+      try { await activate(); } catch { /* logged by doActivate */ }
+    }
+
+    return hooksObject;
   } catch (e) {
     log(`plugin init failed: ${e?.stack || e}`);
-    if (lease && claimedToken) {
-      try { lease.releaseToken(claimedToken, { generation: claimedGeneration }); } catch { /* best effort */ }
-    }
     return {};
   }
 }

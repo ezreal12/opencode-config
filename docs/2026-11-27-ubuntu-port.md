@@ -14,11 +14,12 @@
 | sup-tools | opencode-continue, opencode-crash-cleanup, opencode-housekeeping, verify-opencode-supervisor | 동일 이름 `.sh` |
 | self-audit | install-self-audit-complete, install-all-self-audit-tools, create-self-audit-{plugins,rules,skills}, install-cross-project-session-insight | 동일 이름 `.sh` |
 | diag | diagnose-opencode-env, compare-diagnosis, measure-rule-context, audit-agent-capabilities, probe-agent-tools | 동일 이름 `.sh` |
-| docs-tools | install-mdbook | 동일 이름 `.sh` |
+| docs-tools | install-mdbook, install-opendeepwiki-agent | 동일 이름 `.sh` |
 | 기존 파일 | opencode-shim.sh (기본 agent `build`→`OpenCode-Builder`, Windows 경로 주석 제거) | 수정 |
 
 `check-plugin-exports.mjs` 는 Node 스크립트라 포트가 필요 없다.
 `.opencode/plugins/*.js` 중 `python` 을 직접 부르던 4개는 `python3` 로 바꿨다 (Windows 는 `python`).
+`install-opendeepwiki-agent.sh` 는 Windows 원본과 같이 고정 커밋 `e4068d0fb3aff95c1ea81bcb0547af3fee040305` pin 검증, fresh/legacy DB 마이그레이션, JWT 고유 비밀값, 이전 설치 잔재 정리, 업그레이드 후 healthy 서버 재기동, fail-closed 오류 보고를 수행한다(무음 대체 없음).
 
 ### 공통 변환 규칙
 

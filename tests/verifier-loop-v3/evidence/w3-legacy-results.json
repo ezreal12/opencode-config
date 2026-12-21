@@ -1,0 +1,7 @@
+[
+  {
+    "name": "I.legacy_state",
+    "pass": true,
+    "detail": "v2 ledger (version 2, work.dispatched/completed, prompt_hashes/last_error) -> status ok=true phase=workers rows=1; next ok=true action=work envelope run_id=vtl-20261118-000000; wrong session -> no_active_run; no crash"
+  }
+]

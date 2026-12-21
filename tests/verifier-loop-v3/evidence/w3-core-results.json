@@ -1,0 +1,47 @@
+[
+  {
+    "name": "A.envelope",
+    "pass": true,
+    "detail": "ok=true; missing -> missing_envelope; bad json -> invalid_json"
+  },
+  {
+    "name": "B.zero",
+    "pass": true,
+    "detail": "unauthorized -> zero_not_authorized; authorized -> ok; lead 6th rejected; sisyphus 6 allowed; caps match core.mjs 15/30/45; duplicate load inert"
+  },
+  {
+    "name": "C.malformed_and_run_mismatch",
+    "pass": true,
+    "detail": "wrong run_id -> run_mismatch; no VTL line -> missing_envelope"
+  },
+  {
+    "name": "D.begin_dispatch_subset",
+    "pass": true,
+    "detail": "subset [C1] -> missing_conditions; full -> ok with 2 calls"
+  },
+  {
+    "name": "E.record_verdict",
+    "pass": true,
+    "detail": "bad token -> invalid_token; real token PASS -> pass; second -> condition_not_verifiable"
+  },
+  {
+    "name": "F.bug01_before_without_after",
+    "pass": true,
+    "detail": "stale work cleared (no running unit, inflight empty); next -> work"
+  },
+  {
+    "name": "F2.bug01_blocked_first_call",
+    "pass": true,
+    "detail": "blocked work call -> retry released stale unit (failed/superseded, one running unit); barrier held during retry; blocked verify call -> retry released without condition_not_verifiable"
+  },
+  {
+    "name": "G.non_vtl_inert",
+    "pass": true,
+    "detail": "no active run -> plain task passes the before hook untouched"
+  },
+  {
+    "name": "H.todowrite_block",
+    "pass": true,
+    "detail": "[] -> todo_clear_blocked; [R1] C1 completed -> condition_todo_blocked; worker item allowed"
+  }
+]

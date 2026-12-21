@@ -1,5 +1,5 @@
 // Unit tests for the 2026-12-07 parallel-fanout decisions (D1 + D4, docs/2026-12-07-parallel-fanout-decisions.md §6-B/§6-D):
-//   - a plan WITHOUT max_concurrent is refused with [max_concurrent_required] (no default exists)
+//   - a plan WITHOUT max_concurrent defaults to 10
 //   - a plan WITH max_concurrent=1 is accepted with warnings only (serial_run / serial_reason_missing)
 //   - a plan with 8 ready tasks and max_concurrent=3 is accepted with the fanout_below_ready warning only
 //   - the plan table renders "준비 N / 슬롯 M" and "(슬롯 비어 있음)" when slots idle
@@ -45,20 +45,23 @@ const basePlan = (over = {}) => ({
   ...over,
 });
 
-test("D1: a plan without max_concurrent is refused with [max_concurrent_required]", async () => {
+test("D1: a plan without max_concurrent defaults to 10", async () => {
   const core = makeCore();
   const { max_concurrent, ...withoutMax } = basePlan();
   const res = await core.plan("root", withoutMax);
-  assert.equal(res.ok, false);
-  assert.ok(res.errors.some((e) => e.code === "max_concurrent_required"), `missing from: ${JSON.stringify(res.errors)}`);
-  // the Korean guidance must name the field so the model can patch one field instead of regenerating
-  assert.ok(res.errors.some((e) => e.code === "max_concurrent_required" && e.detail.includes("max_concurrent")));
+  assert.equal(res.ok, true, `expected acceptance with default, got: ${JSON.stringify(res.errors ?? res)}`);
+  const started = await core.start("root", res.planId);
+  assert.equal(started.ok, true, `start failed: ${JSON.stringify(started)}`);
+  assert.equal(core.snapshot(started.runId).plan.max_concurrent, 10);
 });
 
-test("D1: a plan with max_concurrent=2 is accepted", async () => {
+test("D1: an explicit max_concurrent overrides the default 10", async () => {
   const core = makeCore();
-  const res = await core.plan("root", basePlan());
+  const res = await core.plan("root", basePlan({ max_concurrent: 3 }));
   assert.equal(res.ok, true, `expected acceptance, got: ${JSON.stringify(res.errors ?? res)}`);
+  const started = await core.start("root", res.planId);
+  assert.equal(started.ok, true, `start failed: ${JSON.stringify(started)}`);
+  assert.equal(core.snapshot(started.runId).plan.max_concurrent, 3);
 });
 
 test("D1: max_concurrent=0 and -1 are still refused (value too low, not missing)", async () => {
