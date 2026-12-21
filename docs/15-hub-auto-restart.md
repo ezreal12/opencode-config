@@ -3,7 +3,7 @@
 - 작성일: 2026-12-21 (KST)
 - 상태: **구현 및 자동 검증 완료(2026-12-21)**. 포크에 구현을 반영했고 단위·TUI·typecheck·격리된 실제 허브 E2E를 통과했다. 수동 Windows TUI M01~M04와 실제 4310 허브의 cold start 실측은 아직 실행하지 않았다. 상세 상태는 `.opencode/state/hub-autorestart-2026-12-21/verification-matrix.md` 를 본다.
 - 기준 설계: `docs/2026-12-21-tui-host-autorestart-design.md`
-- 대상 소스: fork `C:\Users\SiuSiu\Desktop\work\opencode-bun144-thinking-effort`, HEAD `3a68c865b9` (`1.19.4+minimax.4`) 기반 작업 트리. 변경은 아직 커밋·릴리스하지 않았다.
+- 대상 소스: fork `C:\Users\SiuSiu\Desktop\work\opencode-bun144-thinking-effort`, HEAD `99624dc3a6` (`1.19.4+minimax.5`). 구현은 feature commit `1b534eb664`, 릴리스 기록은 `99624dc3a6`이며, PC 글로벌 바이너리는 `1.19.4+minimax.5`로 빌드·설치했다.
 - 관련 사건: `docs/2026-12-21-econnrefused-rootcause.md`
 
 ## 요약
