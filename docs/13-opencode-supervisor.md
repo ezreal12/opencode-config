@@ -6,6 +6,8 @@ OpenCode TUI/run 세션이 예기치 않게 죽었을 때, 마지막으로 완�
 
 **핵심 원칙: 기존 opencode 소스는 수정하지 않는다.** `C:\Users\<user>\.opencode\bin\opencode.exe` 와 opencode 저장소 코드는 그대로 두고, 오직 **외부 도구(스크립트 + 프로세스 감시)와 플러그인 확장 지점(`.opencode/plugins/crash-checkpoint.js`)** 만 사용한다. 크래시 복구는 opencode 내부에 패치를 넣지 않고 바깥에서 감싸서 달성한다.
 
+허브 모드 TUI 전용 자동 재시작은 이 감독자의 범위가 아니다. 위 "opencode 소스 미수정" 원칙과 `session.json`·`checkpoint.json` 복구 게이트도 외부 supervisor 에만 적용한다. fork 내부 허브 guardian 은 별도 메커니즘이며 `docs/15-hub-auto-restart.md` 에 정리한다.
+
 ## 구성 요소
 
 | 구성 요소 | 절대 경로 | 역할 |
