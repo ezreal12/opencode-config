@@ -1,0 +1,354 @@
+ ▐▛███▛█   Claude Code v2.1.353
+▝▜██████▀  Haiku 5.5 · Claude Ultra
+ ▝▝   ▝▝   ~\Desktop\work\opencode-config
+
+
+❯ C:\Users\SiuSiu\Desktop\work\opencode-config\issue 디렉토리에 작성된 텍스트   
+  파일을 확인해서 현재 상황을 브리핑해주세요. 우리는 이번에 플러그인 임시       
+  비활성화가 아니고, 이 문제의 근본 원인을 분석하여 문제를 해결해야합니다. 문제 
+  근본 원인을 분석해서 브리핑해주세요.                                          
+
+  Searched for 1 pattern, read 1 file (ctrl+o to expand)
+
+● The issue file is a saved session transcript. It ends with a proposal to
+  temporarily disable the plugins, which you ruled out. I'll verify its claims
+  against the actual code and logs before briefing on the root cause.
+
+  Listed 1 directory (ctrl+o to expand)
+
+● The transcript's file paths match what's on disk. Next I'll read the
+  verifier-engine plugin, since the transcript blames its token/lease logic.
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+● The log points somewhere the transcript didn't: every plugin init runs with
+  directory=C:\Users\SiuSiu\.opendeepwiki-agent\publish, which is the
+  OpenDeepWiki backend folder, not a user project. Next I'll check the lease
+  logic and what launches OpenCode from that folder.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● My broad find over the home directory timed out, so I'll read the specific
+  files directly.
+
+  Read 2 files (ctrl+o to expand)
+
+● The adapter shows OpenDeepWiki runs opencode run --dir <publish> for every LLM
+  call, and --pure is only added when configured. Next I'll check whether that
+  is the default and whether the autostart plugin guards against recursion.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The adapter's default Pure is false, so child opencode run processes load
+  every global plugin. Next I'll confirm the working directory and count
+  lease-loss and recovery events.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The log counts show the plugin initializes once per opencode process, across
+  many projects, not only OpenDeepWiki. Next I'll check whether startup reads
+  the whole journal, and how big the journals are.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● This is the strongest lead so far. The publish-folder journals total about 1.8
+  GB, and every plugin init reads all of them synchronously. I'll confirm
+  loadAll has no per-token filter, then check OpenDeepWiki's concurrency and
+  Hermes's role.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Confirmed: loadAll reads every journal file in the folder, across all instance
+  tokens and runs, with no filter. Last, I'll check the OpenDeepWiki
+  concurrency default and how many opencode processes a single generation
+  spawns.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Default concurrency is 1, so OpenDeepWiki alone doesn't explain the process
+  count. One more check: the log has 66 "startup recovery failed" lines, which
+  could be direct evidence of the memory problem. I'll read their messages.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Those 66 recovery failures are from 12/10–12/11 in the opencode-config folder,
+  not the current problem. Last check: when the OpenDeepWiki-folder init bursts
+  began, compared with OpenDeepWiki's install time.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● I have enough evidence for the root cause. Last, a read-only check of the
+  current bun process count and memory, so the briefing reflects the present
+  state.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Background command "Locate lease module and OpenCode CLI invocation args"
+  completed (exit code 0)
+
+● 브리핑: 프리징 근본 원인
+
+  한 줄 결론: opencode 프로세스가 하나 뜰 때마다 verifier-engine 플러그인이 그 
+  작업공간의 과거 기록(저널) 전체를 메모리에 읽어 들이고, 이 프로세스가 짧은
+  간격으로 계속 생기기 때문에 메모리와 CPU가 한꺼번에 쓰입니다. 임시로
+  플러그인을 끄는 것은 해결이 아니며, 아래 두 방향으로 고쳐야 합니다. 이번
+  작업에서는 아무 파일도 수정하지 않았습니다.
+
+  지금 상태 (읽기 전용 확인)
+
+  - bun/opencode 프로세스 1개, 메모리 약 203MB, 여유 RAM 약 3.7GB. 지금은 안정
+    상태입니다.
+  - 원인 트리거(OpenDeepWiki 등)가 다시 실행되면 같은 현상이 재발합니다.
+
+  근본 원인: 세 가지가 겹친 연쇄
+
+  1. 모든 opencode 프로세스가 전역 플러그인을 전부 로드합니다.
+  - ~/.config/opencode/plugins/ 의 verifier-engine.js, parallel-sisyphus.js,
+    opendeepwiki-agent-autostart.js 가 프로세스마다 실행됩니다.
+  - 엔진 로그(engine-plugin.log)에 plugin init 이 총 2,277회 찍혀 있고, 여러
+    작업공간(opencode-config, my_job_research, nexen_claude, getam_mobile
+    등)에서 나옵니다. TUI, opencode run, 헤르메스, Claude 쪽 호출이 모두
+    해당합니다.
+
+  2. 플러그인 초기화 때 저널 전체를 동기적으로 읽습니다. ← 프리징의 직접 원인
+  - verifier-engine.js:199 에서 await core.recover(journal.loadAll()) 를
+    호출합니다.
+  - journal.mjs:130-160 의 loadAll() 은 그 폴더의 모든 .jsonl 파일을 전부 읽고
+    JSON으로 파싱합니다. 실행 중인 run만 고르지 않습니다.
+  - 확인한 크기: OpenDeepWiki 작업공간 저널 폴더(verifier-engine/ab50a443f25c)
+    약 1.8GB. 가장 큰 파일은 약 895MB입니다. 전체 저널은 verifier 2.6GB,
+    parallel-sisyphus 2.7GB입니다.
+  - 텍스트를 메모리에 올리고 객체로 바꾸면 실제 RAM은 파일 크기보다 훨씬
+    커집니다. 이 부분은 추정입니다.
+  - 그래서 프로세스 한 개 시작 비용이 "과거 기록 전체"에 비례합니다. 작업량과
+    무관하게 점점 커집니다. 프로세스 여러 개가 동시에 뜨면 메모리가 곱해져 PC가
+    멈춥니다.
+  - parallel-sisyphus 도 restoreFromJournal 에서 같은 loadAll() 을 씁니다. 시작
+    시점에 호출되는지는 이번 확인에서 정하지 못했습니다.
+
+  3. 저널이 쌓이기만 하고 줄지 않습니다.
+  - 프로세스마다 토큰이 다르면 _global_inst_<token>.jsonl 파일이 새로 생깁니다.
+    보존 기간은 14일(VS_RETENTION_DAYS)이고, 압축이나 스냅샷은 없습니다.
+  - 그래서 시간이 갈수록 읽어야 할 양이 늘어납니다.
+
+  4. 프로세스가 많이 생기는 이유: OpenDeepWiki가 LLM 호출마다 opencode run 을 
+  새로 띄웁니다.
+  - OpenCodeCliAdapter.cs:76-77 에서 Pure 기본값은 false 입니다. 그래서 자식
+    프로세스가 플러그인을 모두 로드합니다.
+  - BuildArguments(655~661행)는 --dir <작업폴더> 로 실행하고, 작업폴더는
+    .opendeepwiki-agent\publish 입니다.
+  - 이 폴더의 plugin init 은 2025-12-20 10:11Z 부터 나타나고, 14Z 이후 급증해
+    19~20Z 에 시간당 100~160회 수준입니다. 전체 788회입니다.
+
+  이전 분석(issue/waht_the.txt)에서 정정할 점
+
+  - "토큰 재발급 무한 루프"는 과장입니다. generation 364→367 은 토큰이 짧게 사는
+    프로세스들 사이에서 넘겨진 횟수입니다. 루프라기보다 프로세스가 많이 도는
+    것이 본질입니다.
+  - "임시 비활성화" 권고는 원인 해결이 아닙니다. 말씀하신 대로 근본 원인으로
+    가야 합니다.
+  - bun 부모 체인은 여전히 미확정입니다. 실행 중 캡처하지 못했습니다.
+  - 헤르메스가 같은 코드를 띄우는 경로는 검증하지 않았습니다. 로그상 같은
+    플러그인이 로드되는 것은 확인했습니다.
+  - opencode.db 40GB 는 사실이지만, 플러그인과 별개인 opencode 본체 DB입니다.
+    이번에 조사하지 않았습니다. 원인일 수도 있으니 다음 단계에서 봐야 합니다.
+  - 로그의 startup recovery failed 66건은 2025-12-10~11 의 Maximum call stack
+    오류로, 지금 문제와는 별개입니다.
+
+  해결 방향 (제안, 아직 미적용)
+
+  - B. 즉시 효과, 범위 최소: OpenDeepWiki의 opencode run 호출에 --pure 를 기본
+    적용합니다. 옵션은 이미 있고 기본값만 바꾸면 됩니다. 헤드리스 LLM 호출이
+    오케스트레이션 플러그인을 로드하지 않게 되어 프로세스당 비용이 사라집니다.
+    단, --pure 가 외부 플러그인을 실제로 건너뛰는지는 먼저 검증해야 합니다.
+    OpenDeepWiki는 커밋을 고정해 두었으므로 설치 설정 변경이 필요합니다.
+  - A. 진짜 근본 수정: 저널을 시작할 때 전부 읽지 않게 바꿉니다. 현재 run의
+    저널만 지연 로드하고, 끝난 run은 압축·정리하고, 보존 기간을 줄입니다. 대상은
+    verifier-engine/journal.mjs, verifier-engine.js 의 recover 호출,
+    parallel-sisyphus/journal.mjs 입니다. 검증은 하네스 18/18과 시작 시간·메모리
+    측정으로 합니다.
+  - C. 가드: 자식 프로세스에서는 autostart 플러그인과 localhost:4096
+    재접속(로그상 ECONNREFUSED 12,257회)을 건너뜁니다.
+  - 저널 정리(삭제)는 백업 후에만 진행합니다.
+
+  제 권장 순서는 B(검증 후) → A → C 입니다. A는 전역 플러그인 코드와
+  OpenDeepWiki 설정을 바꾸는 작업이라 진행 전에 승인을 받으려 합니다. B부터
+  진행해도 될까요? 또는 A까지 한 번에 진행할까요?
+
+✻ Worked for 4m 55s · done 오전 11:24
+
+❯ 일단 "진짜 근본 수정" 부분을 다른 담당자에게 맡긴다고 가정하고, 당장          
+  opencode랑 verifier-engine을 쓸수있게끔 즉각 조치할수있는 방법은 없나요?      
+  캐시나 데이터 잔여물을 지워도 상관없습니다. 단, pure 옵션을 써버리면          
+  verifier-engine는 쓸수없게됩니다. 이 부분을 고려했을때, 빠른 조치방법이       
+  있는지 설명해주세요                                                           
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The two largest journal folders are the OpenDeepWiki workspace (ab50a443f25c)
+  and 715d2728b7dd, which I'd guess is opencode-config. The 41 journal files
+  modified in the last hour mean something is still writing. I'll check which
+  workspace is active, whether OpenDeepWiki is up, and what is inside the 38 GB
+  opencode.db.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● OpenDeepWiki's health check fails (exit 7, connection refused), so the server
+  is currently down. Next I'll find which tables make up the 38 GB database,
+  using a read-only query with a time limit.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The database breakdown timed out, so I'll leave it for now. Last, I'll measure
+  how much journal data is older than one day, since that is what a quick,
+  reversible cleanup could move aside.
+
+  Ran 1 shell command (ctrl+o to expand)
+● 결론부터 말하면, 빠르게 쓸 수 있게 만드는 방법은 있습니다. --pure는 쓰지 않고,
+  프로세스 한 번 뜰 때 읽는 양을 줄이는 방식입니다. 아직 아무것도 바꾸지
+  않았고, 확인만 했습니다.
+
+  현재 상태 (확인 결과)
+
+  - OpenDeepWiki 서버는 지금 꺼져 있습니다(health 연결 거부). 그래서 지금
+    프리징의 주 원인은 아닙니다.
+  - 하지만 opencode를 켤 때마다 opendeepwiki-agent-autostart 플러그인이
+    OpenDeepWiki를 다시 띄우려고 합니다. OPENDEEPWIKI_AGENT_AUTOSTART 환경변수는
+    설정되어 있지 않습니다(기본 켜짐).
+  - 프로세스 한 개가 시작될 때 읽는 저널 양이 문제입니다. 저널 크기는 아래와
+    같습니다.
+
+  ┌────────────────────────────────┬────────────────┬───────────────────────┐
+  │              대상              │      크기      │         성격          │
+  ├────────────────────────────────┼────────────────┼───────────────────────┤
+  │                                │ 약 1.75GB      │                       │
+  │ verifier-engine/ab50a443f25c   │ (파일 422개,   │ OpenDeepWiki 작업공간 │
+  │                                │ 전부 최근      │                       │
+  │                                │ 24시간)        │                       │
+  ├────────────────────────────────┼────────────────┼───────────────────────┤
+  │                                │ 약 1.65GB      │                       │
+  │ parallel-sisyphus/ab50a443f25c │ (파일 393개,   │ OpenDeepWiki 작업공간 │
+  │                                │ 전부 최근      │                       │
+  │                                │ 24시간)        │                       │
+  ├────────────────────────────────┼────────────────┼───────────────────────┤
+  │                                │ 약 0.7GB (최근 │ 질문하신              │
+  │ verifier-engine/715d2728b7dd   │  1일 이전      │ opencode-config       │
+  │                                │ 0.2GB)         │ 작업공간              │
+  ├────────────────────────────────┼────────────────┼───────────────────────┤
+  │                                │ 약 1.07GB      │                       │
+  │ parallel-sisyphus/715d2728b7dd │ (최근 1일 이전 │ 같은 작업공간         │
+  │                                │  0.27GB)       │                       │
+  ├────────────────────────────────┼────────────────┼───────────────────────┤
+  │ opencode/log + tool-output     │ 약 1.36GB      │ 캐시 성격             │
+  ├────────────────────────────────┼────────────────┼───────────────────────┤
+  │                                │                │ opencode 세션 DB      │
+  │ opencode.db                    │ 38GB           │ (이번엔 내용 분석 못  │
+  │                                │                │ 함)                   │
+  ├────────────────────────────────┼────────────────┼───────────────────────┤
+  │ snapshot                       │ 7.8GB          │ 되돌리기용 스냅샷     │
+  └────────────────────────────────┴────────────────┴───────────────────────┘
+
+  빠른 조치 방법 (권장 순서)
+
+  1. OpenDeepWiki 자동 기동 끄기 (되돌리기 쉬움)
+  - 사용자 환경변수 OPENDEEPWIKI_AGENT_AUTOSTART=off 를 설정합니다.
+  - 효과: opencode를 켤 때마다 OpenDeepWiki가 뜨는 연쇄를 막습니다. 플러그인
+    자체는 그대로 동작합니다.
+  - 주의: 새로 켜는 프로세스부터 적용되므로 opencode를 재시작해야 합니다.
+
+  2. 과거 저널을 삭제하지 않고 _archive 폴더로 옮기기 (되돌리기 가능)
+  - 대상은 위 표의 4개 폴더 안의 .jsonl 파일입니다. _instances, _instance-token
+    같은 리스 파일은 건드리지 않습니다.
+  - 효과: 프로세스 시작 때 읽는 양이 약 3.4GB + 1.8GB 에서 거의 0에
+    가까워집니다. 그래서 시작 시 프리징이 사라집니다.
+  - 대가: 옮긴 저널의 과거 run은 재개(복원)할 수 없게 됩니다. 새 run은 정상
+    동작합니다.
+  - 주의: 진행 중인 verifier/parallel-sisyphus run이 있으면 옮기면 안 됩니다.
+    옮기기 전에 모든 opencode 창과 bun 프로세스를 닫아야 합니다.
+
+  3. 캐시 삭제 (승인하신 범위)
+  - opencode/log (904MB), tool-output (456MB)을 삭제합니다. 되돌릴 필요가 없는
+    캐시입니다.
+
+  보류 (지금은 하지 않음)
+  - opencode.db 38GB: 세션 기록 DB입니다. 삭제하면 기록이 사라집니다. 내용
+    분석이 100초 안에 끝나지 않아 안전한 정리 대상인지 아직 모릅니다.
+  - snapshot 7.8GB: 되돌리기 기능이 쓰는 데이터라서 지금은 보류합니다.
+
+  이 조치 후에도 남는 것
+
+  - 프로세스 시작 한 번의 비용은 크게 줄지만, 저널은 14일 보존 설정 때문에 다시
+    쌓입니다. 몇 주 뒤 같은 문제가 돌아올 수 있습니다. 그래서 근본 수정(A)은
+    여전히 필요합니다.
+  - 요청 하나당 opencode run 이 여전히 생기므로, 그 자체의 CPU 부담은 남습니다.
+
+  확인이 필요한 한 가지
+
+  2번(저널 옮기기)은 opencode-config 작업공간의 과거 verifier/parallel-sisyphus
+  run 기록을 재개할 수 없게 만듭니다. 지금 진행 중이거나 나중에 이어서 하실 
+  run이 있나요? 없다면 1·2·3번을 한꺼번에 실행하겠습니다. 있다면 해당 run을
+  제외하고 옮기거나, 2번은 OpenDeepWiki 쪽(ab50) 두 폴더만 옮기는 방식으로
+  줄이겠습니다.
+
+✻ Brewed for 4m 34s · done 오전 11:33
+
+❯ 빠른 조치 1,2,3을 바로 수행해주세요. 가능하면 병렬로 동시에 수행해주세요.     
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The process list shows a live opencode.exe serve on port 4310 (PID 17320). It
+  may be your active session, so I won't kill it. For the journal move I'll only
+  take files untouched for 10 minutes, so anything the live instance is writing
+  stays in place. I'm running the three steps in parallel now.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● All three steps finished. I'll verify the results before reporting.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● 1, 2, 3번을 모두 수행했습니다. 셋은 병렬로 실행했습니다.
+
+  결과
+
+  1. OpenDeepWiki 자동 기동 끄기: 사용자 환경변수
+     OPENDEEPWIKI_AGENT_AUTOSTART=off 를 설정했고, 확인도 끝났습니다. 이미 떠
+     있는 프로세스에는 적용되지 않으니 opencode를 재시작해야 합니다.
+  2. 과거 저널 옮기기: 4개 폴더에서 .jsonl 파일 1,084개(약 5.1GB)를
+     ~/.local/share/opencode/_archive-20261221/ 로 옮겼습니다. 삭제는 하지
+     않았습니다. 옮긴 목록은 _archive-20261221/manifest.txt 에 있습니다.
+     - verifier-engine: 약 2.6GB → 164MB
+     - parallel-sisyphus: 약 2.7GB → 20MB
+     - 리스 파일(_instances, 427개)과 _instance-token 은 그대로 두었습니다.
+  3. 캐시 삭제: opencode/log(904MB), tool-output(456MB)을 비웠습니다.
+
+  확인이 필요한 점
+
+  - 아직 떠 있는 opencode 서버(PID 17320, 포트 4310)는 종료하지 않았습니다. 이
+    프로세스가 세션을 쓰고 있을 수 있어서입니다. 재시작해야 새 설정과 줄어든
+    저널이 적용됩니다. 재시작 때 문제가 없는지 한 번 확인해 주세요.
+  - 옮긴 저널에 속한 과거 run은 재개할 수 없습니다. 새로 시작하는 run은 정상
+    동작합니다. 필요하면 manifest를 보고 되돌릴 수 있습니다.
+  - 파일을 옮길 때는 최근 10분 이내에 수정된 파일은 건드리지 않았습니다. 그런
+    파일은 0개였습니다.
+  - 시작 시간과 메모리 개선은 아직 실제로 측정하지 못했습니다. 재시작 후
+    engine-plugin.log 에 새 plugin init 이 찍히는지와 PC 상태로 확인하면 됩니다.
+
+  되돌리기 방법
+
+  - 환경변수:
+    [Environment]::SetEnvironmentVariable('OPENDEEPWIKI_AGENT_AUTOSTART', $null,
+    'User')
+  - 저널: manifest.txt 의 각 줄 경로대로 _archive-20261221/ 에서 원래 위치로
+    옮기면 됩니다.
+
+  남은 문제
+
+  - opencode.db(38GB)와 snapshot(7.8GB)은 그대로입니다. 이 두 개가 다음 병목일
+    수 있습니다.
+  - 저널은 14일 보존이라 시간이 지나면 다시 쌓입니다. 근본 수정 담당자가 필요한
+    이유는 여전히 같습니다.
+
+✻ Cooked for 2m 13s · done 오전 11:37
+
+※ recap: Goal: make opencode and verifier-engine usable now without the root-cause fix. Steps 1 to 3 are done: autostart is off, old journals are archived, and caches are cleared. Next, restart the running opencode server on port 4310, then check that it starts quickly. (turn off recaps in /config)
