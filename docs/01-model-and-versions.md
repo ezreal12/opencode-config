@@ -8,8 +8,8 @@
 
 ### 금지
 
-- **`anthropic/claude-*` 모델 ID 절대 금지** — 어떤 변형이든 (`claude-sonnet-4-5`, `claude-opus-4-1` 등) 사용하지 않는다. OpenCode 모델 ID 는 `<provider>/<model>` 형식이다.
-- **omO 기본 chain 에 Anthropic/Claude 모델이 포함되어 있다** (`claude-opus-5`, `claude-fable-5` 등) → `.omo/omo.jsonc` 의 5개 agent + `multimodal-looker` + 8개 category 에 `opencode-go/deepseek-v4.1-flash` pin 을 두어 차단한다. 새 agent/category 를 추가할 때도 같은 pin 을 검토한다. (`scripts/install-omo.ps1` 참조)
+- **`anthropic/*` 모델은 차단하지 않는다** (2026-12-22 해제). `claude-sonnet-4-5`, `claude-opus-4-1` 등 Claude 모델도 다른 provider 모델과 같이 선택할 수 있다. OpenCode 모델 ID 는 `<provider>/<model>` 형식이다.
+- **omO 기본 chain 은 pin 없이 쓴다** (2026-12-22 해제). `.omo/omo.jsonc` 의 agent·category `opencode-go/deepseek-v4.1-flash` pin 을 제거했다. 과거에는 omO 의 Claude fallback 을 막으려고 pin 을 두었다. (`scripts/install-omo.ps1` 참조)
 - **Hephaestus 는 비활성화** — omO 의 GPT-only hardcoded `requiresProvider` 필터로 MiniMax 환경 비호환 (2026-09-03 확인, 2026-09-09 v4/v5 stable 재검증 — version 한정 문제 아님). `disabled_agents` 로 비활성화했으며 omO upstream PR #5568 fix 후 재활성화 가능.
 
 ### omO plugin 통합

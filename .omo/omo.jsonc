@@ -1,28 +1,6 @@
 {
   "[opencode]": {
     "$schema": "https://raw.githubusercontent.com/code-yeongyu/oh-my-openagent/dev/assets/omo.schema.json",
-    "agents": {
-      "sisyphus": { "model": "opencode-go/deepseek-v4.1-flash" },
-      "sisyphus-junior": { "model": "opencode-go/deepseek-v4.1-flash" },
-      "prometheus": { "model": "opencode-go/deepseek-v4.1-flash" },
-      "atlas": { "model": "opencode-go/deepseek-v4.1-flash" },
-      "metis": { "model": "opencode-go/deepseek-v4.1-flash" },
-      "oracle": { "model": "opencode-go/deepseek-v4.1-flash" },
-      "momus": { "model": "opencode-go/deepseek-v4.1-flash" },
-      "librarian": { "model": "opencode-go/deepseek-v4.1-flash" },
-      "explore": { "model": "opencode-go/deepseek-v4.1-flash" },
-      "multimodal-looker": { "model": "opencode-go/deepseek-v4.1-flash" }
-    },
-    "categories": {
-      "visual-engineering": { "model": "opencode-go/deepseek-v4.1-flash" },
-      "ultrabrain": { "model": "opencode-go/deepseek-v4.1-flash" },
-      "deep": { "model": "opencode-go/deepseek-v4.1-flash" },
-      "artistry": { "model": "opencode-go/deepseek-v4.1-flash" },
-      "quick": { "model": "opencode-go/deepseek-v4.1-flash" },
-      "unspecified-low": { "model": "opencode-go/deepseek-v4.1-flash" },
-      "unspecified-high": { "model": "opencode-go/deepseek-v4.1-flash" },
-      "writing": { "model": "opencode-go/deepseek-v4.1-flash" }
-    },
     "disabled_agents": [
       "hephaestus"
     ],

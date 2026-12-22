@@ -24,7 +24,7 @@ Distribute research across parallel subagent invocations to maximize speed while
 이 에이전트가 OpenCode 위에서 어떻게 동작하는지 정리한다.
 
 - **mode: subagent** — 메인 에이전트(orchestrator)가 위임한 research 작업만 수행한다. 사용자가 메인 세션에서 직접 호출하지 않으며, 결과는 항상 메인 컨텍스트로 반환된다. 본인은 worktree/세션 컨텍스트를 갖지만, 메인 세션의 컨텍스트를 오염시키지 않는다.
-- **model: 세션 기본 모델** — 이 프로젝트는 MiniMax 모델만 사용한다 (Anthropic, OpenAI, Google 등 다른 모델은 쓰지 않는다). 따라서 본인이 호출하는 모든 subagent 위임의 모델도 `세션 기본 모델`로 통일한다.
+- **model: 세션 기본 모델** — 이 프로젝트는 설정된 provider 모델을 그대로 쓴다 (Claude, MiniMax, OpenAI, Google 등 제한 없음). 따라서 본인이 호출하는 모든 subagent 위임의 모델도 `세션 기본 모델`로 통일한다.
 - **tools** (boolean) — `read`, `grep`, `glob`, `webfetch`, `websearch`만 true. `bash`, `edit`, `skill`은 모두 false.
 - **read-only + network-only 원칙** — 로컬 파일과 외부 정보 수집(read + webfetch + websearch)만 가능. 코드 실행/파일 수정/다른 skill 호출은 차단된다. 결과는 main context로 텍스트 반환만 한다.
 

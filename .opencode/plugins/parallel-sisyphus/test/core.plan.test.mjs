@@ -151,13 +151,13 @@ test("when the agent list cannot be read the plan is accepted and marked unverif
 
 // ---------------------------------------------------------------- models (5.13)
 
-test("task models: anthropic is forbidden in any casing, malformed ids are rejected, provider/model passes", async () => {
+test("task models: malformed ids are rejected, provider/model passes, anthropic is accepted", async () => {
   const h = createHarness();
-  await assertRejected(h, [T("a"), T("b", { model: "anthropic/claude-x" })], {}, "model_forbidden", { task: "b" });
-  await assertRejected(h, [T("a"), T("b", { model: "Anthropic/Claude-X" })], {}, "model_forbidden", { task: "b" });
   await assertRejected(h, [T("a"), T("b", { model: "just-a-name" })], {}, "model_invalid", { task: "b" });
   const ok = await h.core.plan("root", P([T("a"), T("b", { model: "minimax/MiniMax-M3" })]));
   assert.equal(ok.ok, true);
+  const claude = await h.core.plan("root", P([T("a"), T("b", { model: "anthropic/claude-x" })]));
+  assert.equal(claude.ok, true);
 });
 
 test("the parent session model becomes the plan's resolved_model; failures degrade to null", async () => {
@@ -171,13 +171,11 @@ test("the parent session model becomes the plan's resolved_model; failures degra
   assert.equal(degraded.resolved_model, null);
 });
 
-test("an anthropic parent model is not silently inherited by tasks without their own model", async () => {
+test("an anthropic parent model is inherited by tasks without their own model", async () => {
   const h = createHarness({ parentModel: { providerID: "anthropic", modelID: "claude-x" } });
   const inherited = await h.core.plan("root", P([T("a"), T("b")]));
-  assert.equal(inherited.ok, false);
-  assert.ok(codes(inherited).includes("model_forbidden"));
-  const explicit = await h.core.plan("root", P([T("a", { model: "minimax/M3" }), T("b", { model: "minimax/M3" })]));
-  assert.equal(explicit.ok, true);
+  assert.equal(inherited.ok, true);
+  assert.deepEqual(inherited.resolved_model, { providerID: "anthropic", modelID: "claude-x" });
 });
 
 // ---------------------------------------------------------------- text

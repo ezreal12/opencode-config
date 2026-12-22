@@ -7,7 +7,6 @@
 #   `claude` CLI 호출을 전부 `opencode run --agent OpenCode-Builder --auto --format json` 으로 교체한다.
 #
 # 정책 준수:
-#   - anthropic/claude-* 모델 호출 금지. 모든 호출은 OpenCode-Builder 를 쓴다.
 #   - API 키는 MINIMAX_API_KEY env var만 사용 (하드코딩 금지).
 #   - 패치는 idempotent (실행마다 안전). `## MINIMAX-M3 PATCH ##` 마커로 중복 적용 방지.
 #
@@ -425,7 +424,6 @@ Write-Host "    bash $RalphHome/ralph_loop.sh --monitor    # tmux 3-pane UI" -Fo
 Write-Step ""
 Write-Step "정책 준수:"
 Write-Step "  • claude CLI 호출 0개 (전부 opencode run --agent OpenCode-Builder)"
-Write-Step "  • anthropic/* 모델 ID 0개 (고정 모델 없음)"
 Write-Step "  • MINIMAX_API_KEY env var만 사용"
 Write-Step ""
 Write-Step "재설치 (idempotent):"

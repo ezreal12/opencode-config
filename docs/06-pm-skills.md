@@ -5,7 +5,7 @@
 ## 16. product-on-purpose/pm-skills 통합 (2026-10-03 추가)
 
 - **버전 핀**: `v2.33.0` (2026-08-29 release, npm 같은 release tag 없음 — git tag 사용). 업그레이드 시 installer 재실행 (idempotent, mtime compare).
-- **`anthropic/*` 모델 ID 금지** (위 §2와 동일) — pm-skills 는 LLM 호출 없음, prompt template 만 제공하므로 모델 무관. 자연 호출 시 OpenCode 가 세션 기본 모델을 쓴다.
+- **Claude 모델 제한 없음** (2026-12-22 해제). pm-skills 는 LLM 호출이 없고 prompt template 만 제공하므로 모델에 무관하다. 자연 호출 시 OpenCode 가 세션 기본 모델을 쓴다.
 - **`MINIMAX_API_KEY` env var만 사용** — pm-skills 는 auth 없음, telemetry 없음. 0 외부 호출.
 - **`npx skills add` 사용 금지** — `vercel-labs/skills` CLI 경유 시 npm install + telemetry opt-out 분기 발생. 우리는 GitHub source 직접 clone 만 사용.
 - **`pm-skills-mcp` 설치 금지** — upstream 자체가 maintenance mode 표시 (2026-05-04). 신규 사용자 권장 안 함.

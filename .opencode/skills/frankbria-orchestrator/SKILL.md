@@ -110,7 +110,7 @@ The user triggers this skill by saying one of:
 ## What I do NOT do
 
 - ❌ Never call the `claude` CLI directly (we use OpenCode + MiniMax-M3 via `opencode-shim`)
-- ❌ Never use `anthropic/claude-*` models (our policy)
+- ✅ Any configured provider model may be used (Claude included)
 - ❌ Never modify `~/.frankbria-ralph/` source files (we maintain them via `scripts/install-frankbria.ps1`)
 - ❌ Never run frankbria outside a Ralph project directory (it requires `.ralph/PROMPT.md` etc.)
 - ❌ Never auto-trigger the installation reference — only read it when invoked

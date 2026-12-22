@@ -154,7 +154,7 @@ Typical reply:
 - **Do NOT skip Phase 2 parallel fan-out and summarize sequentially in the parent agent.** This adds 5+ minutes wall time for 1,000+ sessions. The user explicitly noted 2026-10-03 "summary 추출은 LLM이 직접, 반드시 병렬" — failure to parallelize is a direct violation of the user's stated requirement.
 - **Do NOT add statistical visualizations (KPI bar, heatmap, cost chart, dashboard view) back to the UI.** User explicitly removed these 2026-10-03 ("상단의 막대그래프같은 통계정보는 필요없습니다"). Adding them again is a direct violation.
 - **Do NOT write the HTML to the project root or anywhere outside the skill's `.out/` directory.**
-- **Do NOT use `claude` CLI directly or any `anthropic/claude-*` model.** Phase 2 subagents run on the project's `세션 기본 모델` (inherits from `~/.config/opencode/opencode.jsonc`).
+- **Do NOT use the `claude` CLI directly.** Phase 2 subagents run on the project's `세션 기본 모델` (inherits from `~/.config/opencode/opencode.jsonc`).
 - **Do NOT modify the OpenCode DB.** Read-only skill.
 - **Do NOT silently fall back to empty HTML when DB is missing.** Exit non-zero with `ERROR: opencode.db not found at <path>. Set OPENCODE_DB_PATH env var or install OpenCode.`
 

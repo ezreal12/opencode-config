@@ -9,7 +9,7 @@ allowed-tools: Read Write Edit Glob Grep Bash
 
 # Compound Engineering Loop
 
-Run the [EveryInc/compound-engineering-plugin](https://github.com/EveryInc/compound-engineering-plugin)'s **6-stage compounding loop** (`brainstorm → plan → work → simplify → review → compound`) with **our repo's policy enforcement** (MiniMax-only, no anthropic/*, omO-preserved). Adapted from the upstream plugin — does NOT install it directly.
+Run the [EveryInc/compound-engineering-plugin](https://github.com/EveryInc/compound-engineering-plugin)'s **6-stage compounding loop** (`brainstorm → plan → work → simplify → review → compound`) with **our repo's policy enforcement** (provider-neutral, omO-preserved). Adapted from the upstream plugin — does NOT install it directly.
 
 Source: <https://github.com/EveryInc/compound-engineering-plugin> (fetched 2026-09-22)
 Upstream plugin version: **3.28.0** (per upstream `plugin.json`)
@@ -19,7 +19,7 @@ Upstream description verbatim: *"Brainstorm, plan, debug, review, and compound l
 
 The upstream `EveryInc/compound-engineering-plugin` (25.2k★, MIT) is a complete plugin with **36 skills + 68 agents + 94 commands**. Direct `plugin: ["compound-engineering@git+..."]` install has three conflicts with this repo's policy:
 
-1. **MiniMax-only** — upstream's `/ce-work` says "Execute natively or **through a qualified cross-model author**". We are MiniMax-only and forbid `anthropic/claude-*` (AGENTS.md §2).
+1. **Provider-neutral** — upstream's `/ce-work` says "Execute natively or **through a qualified cross-model author**". Any configured provider model, Claude included, may serve as the author (AGENTS.md §2).
 2. **omO coexistence** — we already use `plugin: ["oh-my-openagent"]` and 4 behavior-constraint plugins. Loading CE on top may conflict with omO's Sisyphus team orchestration and our 4 plugins.
 3. **Permission policy** — upstream assumes Claude Code's `permission` shape; ours uses `MiniMax` provider + `ask` defaults.
 
@@ -281,7 +281,7 @@ Every Stage 3 (`work`) and Stage 6 (`compound`) call **must** include this heade
 
 ```
 POLICY CONSTRAINTS (from .opencode-config/AGENTS.md):
-- Model: 세션 기본 모델 (do NOT call anthropic/* or any other provider)
+- Model: 세션 기본 모델 (any configured provider, Claude included)
 - Plugin context: oh-my-openagent is active; do not load additional plugins
 - Subagents allowed: verifier (read-only), research-coordinator (read-only), OpenCode-Builder
 - All edits outside .opencode/, README.md, AGENTS.md require explicit permission
@@ -303,7 +303,7 @@ The user triggers me by saying any of:
 
 - ❌ Never call `claude` CLI or cross-model APIs (AGENTS.md §2 violation)
 - ❌ Never call `compound-engineering@git+...` install commands (`bunx`, `npm install -g` of the plugin). **This skill implements the pattern, not the plugin dependency.** If the user wants the full 36-skill CLI of CE, tell them to use Claude Code + `/plugin marketplace add EveryInc/compound-engineering-plugin` instead — that path is incompatible with our MiniMax-only policy.
-- ❌ Never use `anthropic/claude-*` model IDs (verifier or review subagents included)
+- ✅ Any configured provider model may be used for verifier or review subagents (Claude included)
 - ❌ Never auto-merge to `main` (upstream allows `/lfg` to push PRs; we do NOT — require human approval)
 - ❌ Never skip Stage 6 (compound) — even on failure, write the learning
 - ❌ Never exceed 3 repair iterations between Stage 5 and Stage 3

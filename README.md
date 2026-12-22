@@ -92,7 +92,7 @@ opencode-config/
 ## 요구사항 및 주의사항
 
 - **비밀 값 금지**: `auth.json`, `.env`, `.env.*`, `*.local.json`은 `.gitignore`에 있다. API 키는 커밋하지 않고 `{env:MINIMAX_API_KEY}` 참조만 쓴다.
-- **모델 규칙**: `anthropic/claude-*` 모델 ID는 어떤 변형도 쓰지 않는다. `default_agent`를 `"build"`로 두면 subagent 오류가 나므로 `"OpenCode-Builder"`를 유지한다.
+- **모델 규칙**: Claude(`anthropic/*`) 모델도 다른 provider 모델과 똑같이 선택할 수 있다(2026-12-22 차단 해제). `default_agent`를 `"build"`로 두면 subagent 오류가 나므로 `"OpenCode-Builder"`를 유지한다.
 - **omO 버전 고정**: `oh-my-openagent@5.1.10`을 쓴다. `@beta`/`@next`는 쓰지 않는다.
 - **설치 단일 경로**: 개별 installer를 나열하기보다 `scripts/deploy-all.ps1` / `.sh`를 사용한다. 검증은 `-Verify`로 `FAIL=0`을 확인한다.
 - **PowerShell BOM**: 한글이 들어간 `.ps1`은 UTF-8 BOM으로 저장한다. BOM이 없으면 PowerShell 5.1에서 `ParseException`이 날 수 있다(`docs/05-powershell-pitfalls.md`).

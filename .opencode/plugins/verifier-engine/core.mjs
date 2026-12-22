@@ -230,7 +230,6 @@ function parseModel(text) {
   return { providerID: text.slice(0, slash), modelID: text.slice(slash + 1) };
 }
 
-const isAnthropic = (model) => typeof model === "string" && model.trim().toLowerCase().startsWith("anthropic/");
 
 function clock12(ms) {
   const d = new Date(ms);
@@ -1291,12 +1290,7 @@ function validatePlan(plan, ctx) {
       }
     }
     if (ctx.agents && !ctx.agents.includes(t.agent)) errors.push(issue("agent_not_found", `agent "${t.agent}" is not in the server's agent list. Valid agents: ${agentNames(ctx.agents)}`, t.id));
-    if (t.model !== undefined) {
-      if (isAnthropic(t.model)) errors.push(issue("model_forbidden", `model "${t.model}" is forbidden (anthropic/*)`, t.id));
-      else if (!parseModel(t.model)) errors.push(issue("model_invalid", `model "${t.model}" must look like provider/model`, t.id));
-    } else if (ctx.parentModel && ctx.parentModel.providerID.toLowerCase() === "anthropic") {
-      errors.push(issue("model_forbidden", "the parent session runs an anthropic model; set task.model explicitly", t.id));
-    }
+    if (t.model !== undefined && !parseModel(t.model)) errors.push(issue("model_invalid", `model "${t.model}" must look like provider/model`, t.id));
     for (const a of t.after ?? []) if (!ids.has(a)) errors.push(issue("after_unknown", `after refers to unknown task "${a}"`, t.id));
     for (const ref of t.inputs ?? []) {
       const [runId, taskId] = ref.includes(":") ? ref.split(/:(.*)/s) : [null, ref];

@@ -10,7 +10,7 @@
 - **설치**: `.\scripts\sync-global-config.ps1` → `.\scripts\install-superpowers.ps1` (Linux/macOS 는 `install-superpowers.sh`). 멱등.
 - **슬래시 명령 노출**: plugin 이 주입하는 `skills.paths` 는 TUI `/` 명령 목록과 omO prompt catalog 에서 빠지고, 프로젝트가 자체 `skills.paths` 를 정의하면 전역 `skills.paths` 도 덮어써진다. installer 가 `~/.agents/skills/<name>` 에 npm 사본으로 **정션/심볼릭 링크** 15개를 만들어 모든 프로젝트에서 명령으로 보이게 한다 (2026-10-26). 복사가 아니라 링크라 version drift 가 없다.
 - **Telemetry off**: `SUPERPOWERS_DISABLE_TELEMETRY=1` (User scope). omO PostHog 차단과 같은 정책.
-- **모델 정책**: 고정 모델 pin 없음. `anthropic/*` 추가 금지.
+- **모델 정책**: 고정 모델 pin 없음. Claude(`anthropic/*`) 모델도 제한하지 않는다(2026-12-22 해제).
 - **도구 매핑 오버라이드**: `.opencode/instructions/superpowers-tool-mapping.md` — plugin 매핑의 `apply_patch` 를 `write`(생성) / `edit`(수정) / `bash`(삭제) 로 교체.
 - **skill 이름에 접두어 없음**: `superpowers:brainstorming` 이 아니라 `brainstorming`.
 - **충돌 규칙**: `brainstorming`↔`spec-writer`, `writing-plans`↔`/ce-plan`, `verification-before-completion`↔`@verifier`.

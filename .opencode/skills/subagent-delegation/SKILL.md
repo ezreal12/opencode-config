@@ -208,7 +208,7 @@ collect results, and synthesize.
 
 ## MiniMax 환경 특이사항
 
-- **모든 subagent 모델**: `세션 기본 모델` (MiniMax provider만 사용, `anthropic/claude-*` 절대 금지 — AGENTS.md §2)
+- **모든 subagent 모델**: `세션 기본 모델` (설정된 provider 모델이면 Claude 포함 어떤 모델이든 사용 가능 — AGENTS.md §2)
 - **multi-agent 비용 15× multiplier** 그대로 적용 — subagent 1개 = main 15×
 - **저가 모델 라우팅 불가** (MiniMax 단일 모델) → subagent 수 자체를 줄이는 전략만 가능
 - **도구 loadout 좁히기** (`tools:` 화이트리스트) — confusion 회피 + 속도 ↑ 효과 동일

@@ -64,7 +64,7 @@ OpenCode 가 자동으로 읽는 **프로젝트 규칙 문서**. 저장소 최�
 
 기본 모델 pin 은 두지 않는다. 모델은 TUI 선택 또는 `~/.local/state/opencode/model.json` 의 `recent[0]` 이 결정한다.
 default agent 는 native build (`default_agent: "OpenCode-Builder"`). `"build"` 를 그대로 두면 `Error: default agent "build" is a subagent` 로 실패한다.
-**`anthropic/claude-*` 모델 ID 는 어떤 변형도 금지.** omO 의 Claude fallback 을 막으려고 `.omo/omo.jsonc` 의 5개 agent + 8개 category + `multimodal-looker` 에 `opencode-go/deepseek-v4.1-flash` pin 을 둔다. omO plugin 은 `oh-my-openagent@5.1.10` 고정.
+**Claude(`anthropic/*`) 모델은 다른 provider 모델과 똑같이 선택할 수 있다.** 2026-12-22 에 프로젝트 차단을 해제했다. `.omo/omo.jsonc` 의 agent·category `opencode-go/deepseek-v4.1-flash` pin 도 제거했으므로 omO 는 자기 기본 chain 을 쓴다. omO plugin 은 `oh-my-openagent@5.1.10` 고정.
 버전 이력 · ste100-sisyphus · OpenCode MiniMax fork · MCP 표 · 상세 설정: `docs/01-model-and-versions.md`.
 ## 3. Skill 자동 발동 트리거
 
@@ -124,7 +124,6 @@ subagent는 **read-only**다. 파일 수정은 메인 세션에서 한다. 중�
 - `--force`, `--no-verify` 플래그 사용 (사용자가 명시적으로 요청한 경우 제외)
 - `git push --force` to `main` / `master`
 - hardcoded API key 커밋
-- `anthropic/claude-*` 모델 ID 사용 (docs/01 §2)
 - `.env`, `auth.json` 등 비밀 파일을 git 추적에 추가
 - 새 provider/model 추가 시 `README.md` 미갱신
 - **`oh-my-openagent installer` 를 `--skip-auth` 플래그 없이 실행 금지**: user `~/.omo/omo.jsonc` 가 `opencode/gpt-5-nano` (omO ULTIMATE_FALLBACK) 로 기록되어 repo 외부 호출이 깨진다. 재발 시 `scripts/sync-omo-user.ps1` (Linux/macOS 는 `.sh`) 로 동기화한다.

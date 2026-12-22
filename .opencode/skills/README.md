@@ -211,7 +211,7 @@ ralph_loop.sh → opencode-shim.sh → opencode run → MiniMax-M3 API
          claude args 변환     opencode headless mode              Anthropic 호환 endpoint
 ```
 
-frankbria가 직접 `claude` CLI를 호출하지 않는다. `opencode-shim.sh`가 `claude -p <prompt>` 형식의 args를 받아 `opencode run "<prompt>"` 형식으로 변환한다. MiniMax-M3만 사용되며 `anthropic/claude-*` 모델 ID는 0개.
+frankbria가 직접 `claude` CLI를 호출하지 않는다. `opencode-shim.sh`가 `claude -p <prompt>` 형식의 args를 받아 `opencode run "<prompt>"` 형식으로 변환한다. 모델은 세션 기본 모델(MiniMax-M3 등)을 쓴다.
 
 **Auxiliary file (자동 로드 안 됨)**:
 - `references/installation.md` (152 lines): frankbria 미설치 시 설치 경로 + troubleshooting. YAML frontmatter 없음 → description 매칭 자동 트리거 대상 아님. LLM이 `Read` tool로 명시적으로 읽을 때만 로드.
@@ -236,7 +236,7 @@ frankbria가 직접 `claude` CLI를 호출하지 않는다. `opencode-shim.sh`�
 - plugin 직접 설치 X (MiniMax 정책 + omO 충돌 회피). 패턴만 차용.
 - Stage 5 (review) → Stage 3 (work) fix 루프, 최대 3회 반복 후 사람 escalate
 - Stage 6 (compound) 항상 실행 — 실패 시에도 학습으로 기록
-- 모든 stage prompt에 POLICY CONSTRAINTS 헤더 포함 (anthropic/* 금지, MiniMax 단일 강제)
+- 모든 stage prompt에 POLICY CONSTRAINTS 헤더 포함 (MiniMax 단일 강제 해제, 설정된 provider 모델 사용)
 
 **연관**: `EveryInc/compound-engineering-plugin` (upstream, MIT) — 어댑테이션 결정 + ADR은 `.opencode/research/adversarial-loop/INDEX.md` 참조.
 
