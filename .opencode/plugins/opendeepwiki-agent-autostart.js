@@ -138,7 +138,7 @@ function getProbeCache() {
 }
 
 function isDisabled() {
-  return String(process.env.OPENDEEPWIKI_AGENT_AUTOSTART ?? "").toLowerCase() === "off";
+  return String(process.env.OPENDEEPWIKI_AGENT_AUTOSTART ?? "").trim().toLowerCase() === "off";
 }
 
 function readTimeoutConfig() {
@@ -190,10 +190,15 @@ function resolveLauncher(dataDir) {
     dataDir,
     process.platform === "win32" ? "run-opendeepwiki-agent.ps1" : "run-opendeepwiki-agent.sh",
   );
+  let stat;
   try {
-    if (!fs.existsSync(file)) return { launcher: null, error: null };
+    stat = fs.statSync(file);
   } catch (error) {
+    if (error && error.code === "ENOENT") return { launcher: null, error: null };
     return { launcher: null, error: `cannot check launcher ${file}: ${formatError(error)}` };
+  }
+  if (!stat.isFile()) {
+    return { launcher: null, error: `launcher path is not a regular file: ${file}` };
   }
   if (process.platform === "win32") {
     return {
@@ -242,11 +247,9 @@ function normalizeCommit(value) {
 }
 
 function extractVersionCommit(version) {
-  const text = String(version ?? "");
-  const plus = text.indexOf("+");
-  if (plus < 0) return "";
-  const match = text.slice(plus + 1).trim().toLowerCase().match(/^[0-9a-f]{7,40}/);
-  return match ? match[0] : "";
+  const text = String(version ?? "").trim();
+  const match = /^\d+\.\d+\.\d+\+([0-9a-f]{7,40})$/i.exec(text);
+  return match ? match[1].toLowerCase() : "";
 }
 
 function commitsMatch(left, right) {
@@ -276,6 +279,9 @@ function readInstallMarker(dataDir) {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     return { ok: false, markerPath, error: `install marker ${markerPath} must be a JSON object; got ${safeJson(parsed)}` };
   }
+  if (parsed.id !== "opendeepwiki-agent") {
+    return { ok: false, markerPath, error: `install marker ${markerPath} has invalid or missing id: ${safeJson(parsed.id)} (expected "opendeepwiki-agent")` };
+  }
   const commit = normalizeCommit(parsed.commit);
   if (!commit) {
     return { ok: false, markerPath, error: `install marker ${markerPath} has invalid or missing commit: ${safeJson(parsed.commit)}` };
@@ -283,6 +289,12 @@ function readInstallMarker(dataDir) {
   const port = Number(parsed.port);
   if (!Number.isInteger(port) || port <= 0 || port > 65535) {
     return { ok: false, markerPath, error: `install marker ${markerPath} has invalid port: ${safeJson(parsed.port)}` };
+  }
+  if (parsed.providers !== undefined) {
+    const providers = parsed.providers;
+    if (!Array.isArray(providers) || !providers.every((entry) => typeof entry === "string") || !providers.includes("OpenCodeCli")) {
+      return { ok: false, markerPath, error: `install marker ${markerPath} has invalid providers (expected an array containing "OpenCodeCli"): ${safeJson(parsed.providers)}` };
+    }
   }
   if (parsed.mcpUrl === undefined || parsed.mcpUrl === null || String(parsed.mcpUrl).trim() === "") {
     return { ok: false, markerPath, error: `install marker ${markerPath} is missing mcpUrl (needed for binding verification)` };
@@ -296,6 +308,16 @@ function readInstallMarker(dataDir) {
       markerPath,
       error: `install marker ${markerPath} has invalid mcpUrl ${JSON.stringify(String(parsed.mcpUrl))}: ${formatError(error)}`,
     };
+  }
+  if (mcpUrl.protocol !== "http:" && mcpUrl.protocol !== "https:") {
+    return { ok: false, markerPath, error: `install marker ${markerPath} has invalid mcpUrl protocol: ${safeJson(mcpUrl.protocol)}` };
+  }
+  if (mcpUrl.pathname !== "/api/mcp") {
+    return { ok: false, markerPath, error: `install marker ${markerPath} has invalid mcpUrl path: ${safeJson(mcpUrl.pathname)} (expected "/api/mcp")` };
+  }
+  const mcpPort = Number(mcpUrl.port || (mcpUrl.protocol === "https:" ? "443" : "80"));
+  if (mcpPort !== port) {
+    return { ok: false, markerPath, error: `install marker ${markerPath} mcpUrl port ${mcpPort} does not match port ${port}` };
   }
   return { ok: true, markerPath, marker: { id: parsed.id, commit, port, mcpUrl: mcpUrl.toString(), mcpOrigin: mcpUrl.origin } };
 }
@@ -518,11 +540,11 @@ function acquireLock(lockPath) {
       const ageMs = Date.now() - startedAtMs;
       let stale = false;
       let staleReason = "";
-      if (!payloadObj) {
-        if (ageMs > LOCK_STALE_MS) {
-          stale = true;
-          staleReason = `unparseable lock age=${ageMs}ms > ${LOCK_STALE_MS}ms`;
-        }
+      if (ageMs > LOCK_STALE_MS) {
+        stale = true;
+        staleReason = `lock age=${ageMs}ms > ${LOCK_STALE_MS}ms hard limit`;
+      } else if (!payloadObj) {
+        // Unparseable young lock: preserve it until the hard staleness limit.
       } else {
         const owner = inspectProcess(payloadObj.pid);
         const launcher = payloadObj.launcherPid ? inspectProcess(payloadObj.launcherPid) : { alive: false, error: null };
@@ -530,9 +552,6 @@ function acquireLock(lockPath) {
         if (launcher.error) errors.push(`launcher pid check failed: ${launcher.error}`);
         if (owner.alive === true || launcher.alive === true) {
           stale = false;
-        } else if (ageMs > LOCK_STALE_MS) {
-          stale = true;
-          staleReason = `lock age=${ageMs}ms > ${LOCK_STALE_MS}ms`;
         } else if (owner.alive === false && launcher.alive === false && ageMs > LOCK_DEAD_GRACE_MS) {
           stale = true;
           staleReason = `owner pid ${String(payloadObj.pid)} and launcher pid ${String(payloadObj.launcherPid ?? "none")} are dead; age=${ageMs}ms`;
@@ -576,10 +595,19 @@ function updateLockLauncher(lockPath, token, launcherPid) {
   if (info.payload.token !== token) {
     return { ok: false, error: `lock token mismatch: expected ${token}, found ${String(info.payload.token)}` };
   }
+  const tmpPath = `${lockPath}.update.${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}.tmp`;
   try {
-    fs.writeFileSync(lockPath, `${JSON.stringify({ ...info.payload, launcherPid: launcherPid ?? null })}\n`, "utf8");
+    fs.writeFileSync(tmpPath, `${JSON.stringify({ ...info.payload, launcherPid: launcherPid ?? null })}\n`, "utf8");
+    fs.renameSync(tmpPath, lockPath);
     return { ok: true, error: null };
   } catch (error) {
+    try {
+      fs.unlinkSync(tmpPath);
+    } catch (cleanupError) {
+      if (!cleanupError || cleanupError.code !== "ENOENT") {
+        // best effort cleanup; primary error is reported below
+      }
+    }
     return { ok: false, error: `cannot update lock ${lockPath}: ${formatError(error)}` };
   }
 }
@@ -677,8 +705,11 @@ export const OpendeepwikiAgentAutostartPlugin = async ({ client, project } = {})
       return;
     }
     const now = Date.now();
+    const staleLockCopyPrefix = `${path.basename(lockPath)}.stale.`;
     for (const name of names) {
-      if (!name.endsWith(".tmp")) continue;
+      const isTmp = name.endsWith(".tmp");
+      const isStaleLockCopy = name.startsWith(staleLockCopyPrefix);
+      if (!isTmp && !isStaleLockCopy) continue;
       const file = path.join(dataDir, name);
       try {
         const stat = fs.statSync(file);
@@ -719,12 +750,19 @@ export const OpendeepwikiAgentAutostartPlugin = async ({ client, project } = {})
     if (existing.exists && existing.error) {
       console.error(`[${SERVICE}] replacing unreadable status file ${statusPath}: ${existing.error}`);
     }
+    const tmpPath = `${statusPath}.${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}.tmp`;
     try {
-      const tmpPath = `${statusPath}.${process.pid}.tmp`;
       fs.writeFileSync(tmpPath, `${JSON.stringify(record, null, 2)}\n`, "utf8");
       fs.renameSync(tmpPath, statusPath);
       return { ok: true, path: statusPath, skipped: false };
     } catch (error) {
+      try {
+        fs.unlinkSync(tmpPath);
+      } catch (cleanupError) {
+        if (!cleanupError || cleanupError.code !== "ENOENT") {
+          console.error(`[${SERVICE}] failed to remove temp status file ${tmpPath}: ${formatError(cleanupError)}`);
+        }
+      }
       const text = formatError(error);
       console.error(`[${SERVICE}] failed to write status file ${statusPath}: ${text}`);
       return { ok: false, path: statusPath, error: text };
@@ -809,35 +847,6 @@ export const OpendeepwikiAgentAutostartPlugin = async ({ client, project } = {})
 
     const probeCacheKey = `${urlConfig.healthUrl}|${urlConfig.versionUrl}|${marker.commit}|${marker.port}|${marker.mcpUrl}`;
 
-    const readReadyStatusCache = () => {
-      if (urlConfig.port !== marker.port || urlConfig.origin !== marker.mcpOrigin) return null;
-      const existing = readStatusFile(statusPath);
-      if (!existing.exists || !existing.record) return null;
-      const record = existing.record;
-      if (record.service !== SERVICE || record.ok !== true || record.ready !== true) return null;
-      if (record.state !== "ready_reused" && record.state !== "ready_started") return null;
-      if (record.healthStatus !== "healthy" || record.productName !== "OpenDeepWiki") return null;
-      if (record.healthUrl !== urlConfig.healthUrl || record.versionUrl !== urlConfig.versionUrl) return null;
-      if (record.origin !== urlConfig.origin || record.port !== marker.port) return null;
-      if (!commitsMatch(record.expectedCommit, marker.commit)) return null;
-      if (!commitsMatch(record.runningCommit, marker.commit)) return null;
-      const version = String(record.runningVersion ?? "");
-      const versionCommit = extractVersionCommit(version);
-      if (!versionCommit || !commitsMatch(versionCommit, marker.commit)) return null;
-      const updatedMs = Date.parse(String(record.updatedAt ?? ""));
-      if (!Number.isFinite(updatedMs)) return null;
-      const ageMs = Date.now() - updatedMs;
-      if (ageMs < 0 || ageMs > READY_PROBE_TTL_MS) return null;
-      return {
-        state: "ready",
-        healthStatus: "healthy",
-        productName: "OpenDeepWiki",
-        runningVersion: version,
-        runningCommit: record.runningCommit,
-        origin: urlConfig.origin,
-        port: urlConfig.port,
-      };
-    };
 
     const probeSafe = async () => {
       const cache = getProbeCache();
@@ -849,11 +858,6 @@ export const OpendeepwikiAgentAutostartPlugin = async ({ client, project } = {})
         if (cache.ready.key === probeCacheKey || cache.ready.expiresAt <= now) {
           cache.ready = null;
         }
-      }
-      const statusCached = readReadyStatusCache();
-      if (statusCached) {
-        cache.ready = { key: probeCacheKey, probe: statusCached, expiresAt: now + READY_PROBE_TTL_MS };
-        return statusCached;
       }
       if (cache.inflight && cache.inflight.key === probeCacheKey) {
         return cache.inflight.promise;
