@@ -214,6 +214,17 @@ COND: c.txt exists and contains gamma
 
 이 경로도 `COND` 1개당 검증자 1명이라는 사용자 계약은 같다. 컨트롤러 v3와 엔진은 서로 다른 실행 엔진이며, 한 run에서 섞지 않는다.
 
+### 권한 차단 시 위임
+
+Verifier-Sisyphus 리드의 권한은 의도적으로 제한되어 있다(`bash` 는 읽기 전용 git·rg, `edit`·`write`·`task` 거부 — `.opencode/agents/Verifier-Sisyphus.md` frontmatter). 이 차단은 정상이며 작업을 멈추거나 사용자를 다른 에이전트로 보낼 이유가 아니다.
+
+- 요청을 수행하는 데 리드 권한 밖 작업(명령 실행, 파일 쓰기·수정 등)이 필요하면, 리드는 그 작업을 `vs_plan` 의 `Verifier-Worker` work task 로 맡기고 `vs_start` → `vs_wait` 로 이어서 운영·보고한다. 이미 Run 이 있으면 `vs_control(action="add")` 로 task 를 더한다.
+- 자식 세션은 리드의 agent 권한을 물려받지 않고 엔진의 `profileRules`(`core.mjs:285`)로 실행된다: `bash` 는 허용(`allow("bash", "*")`), `edit`·`write`·`delete` 는 `constraints.read_only` 가 아닐 때 허용이다. 그래서 리드가 못 하는 명령 실행과 파일 쓰기를 맡길 수 있다.
+- 계약 문구의 정본은 `.opencode/agents/Verifier-Sisyphus.md` §1a 다. 계약 테스트는 `tests/verifier-progress/contract.test.mjs` 가 확인한다.
+- 스킬 워크플로(`/detective` 등)가 명령 실행·파일 쓰기를 요구해도 그 단계는 리드가 직접 하지 않고 `vs_plan` 의 `Verifier-Worker` task 로 위임한다. 스킬 절차와 vs 프로토콜이 다르다는 이유로 단계를 생략하지 않는다.
+- 이 위임 경로의 live E2E 는 `tests/verifier-progress/run_e2e_permission_delegation.mjs` 가 확인한다. 전역 `~/.config/opencode/agents/Verifier-Sisyphus.md` 사본으로 `opencode run` 세션을 띄워 리드의 `vs_plan` 위임과 `Verifier-Worker` 실행을 확인한다. 실행 명령은 `node tests/verifier-progress/run_e2e_permission_delegation.mjs` 다.
+- 전역 에이전트 사본이 이 문서와 같은 내용인지 확인하는 명령은 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deploy-all.ps1 -Verify -Only mirror-agents` 다.
+
 ## 감독 대기 정책 (vs_wait)
 
 - **대기 값은 매 호출 계산한다.** 직전 엔진 판정선과 현재 시각의 차이로 `timeout_s` 를 정하고, 고정 상수를 재사용하지 않는다.
