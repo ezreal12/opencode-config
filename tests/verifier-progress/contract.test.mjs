@@ -1,5 +1,5 @@
 // Contract test for the verifier-progress / verifier-team-loop source files.
-// Exit 0 when all 12 assertions pass; exit 1 with a clear message otherwise.
+// Exit 0 when all 14 assertions pass; exit 1 with a clear message otherwise.
 //
 // Run: node tests/verifier-progress/contract.test.mjs
 
@@ -157,6 +157,34 @@ const checks = [
     },
     detail:
       "Expected verifier-team-loop/SKILL.md to omit `## Progress record (internal todo list only)` and reference `verifier-progress`.",
+  },
+  {
+    n: 13,
+    name: "V-S delegates permission-blocked work via vs_plan to Verifier-Worker",
+    fn: () => {
+      const block = section(vs, "## 1a.");
+      return (
+        /Verifier-Worker/.test(block) &&
+        /vs_plan/.test(block) &&
+        /건너뛰지 않는다/.test(block) &&
+        /다른 에이전트/.test(block)
+      );
+    },
+    detail:
+      "Expected the `## 1a.` section to say work blocked by the lead's own permission is delegated to a Verifier-Worker task via vs_plan, not skipped or handed to another agent.",
+  },
+  {
+    n: 14,
+    name: "V-S section 1a separates child permissions and delegates skills",
+    fn: () => {
+      const block = section(vs, "## 1a.");
+      const perm =
+        /물려받지 않는다/.test(block) && /profileRules/.test(block);
+      const skill = /스킬/.test(block) && /vs_plan/.test(block);
+      return perm && skill;
+    },
+    detail:
+      "Expected the `## 1a.` section to state child sessions do not inherit permissions (profileRules) and that skill steps are delegated via vs_plan.",
   },
 ];
 
